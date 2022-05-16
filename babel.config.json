@@ -1,0 +1,7 @@
+{
+  "plugins": ["./babelTransformer.js"],
+  "presets": [],
+  "comments": true,
+  "compact": true,
+  "minified": false
+}
