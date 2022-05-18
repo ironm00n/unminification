@@ -1,5 +1,5 @@
 {
-  "plugins": ["./babelTransformer.js"],
+  "plugins": ["./babel/index.js"],
   "presets": [],
   "comments": true,
   "compact": true,

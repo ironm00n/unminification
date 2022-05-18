@@ -2,6 +2,23 @@
   [2134325234],
   {
     492345234521596: (p, a, e) => {
+      // function G(e, t) {
+      //   if (!t && e && e.__esModule) return e;
+      //   if (null === e || ("object" != typeof e && "function" != typeof e)) return { default: e };
+      //   var r = k(t);
+      //   if (r && r.has(e)) return r.get(e);
+      //   var n = {},
+      //     a = Object.defineProperty && Object.getOwnPropertyDescriptor;
+      //   for (var o in e)
+      //     if ("default" !== o && Object.prototype.hasOwnProperty.call(e, o)) {
+      //       var i = a ? Object.getOwnPropertyDescriptor(e, o) : null;
+      //       i && (i.get || i.set) ? Object.defineProperty(n, o, i) : (n[o] = e[o]);
+      //     }
+      //   n.default = e;
+      //   r && r.set(e, n);
+      //   return n;
+      // }
+
       // function i(e) {
       //   return e && e.__esModule ? e : { default: e };
       // }
@@ -153,7 +170,7 @@
       // }
 
       // todo: _wrapNativeSuper(Class)
-      /* function sadkljfhalsdkjfh(e) {
+      function sadkljfhalsdkjfh(e) {
         var t = "function" == typeof Map ? new Map() : void 0;
         sadkljfhalsdkjfh = function (e) {
           if (null === e || !((r = e), -1 !== Function.toString.call(r).indexOf("[native code]"))) return e;
@@ -177,7 +194,7 @@
           return v(n, e);
         };
         return sadkljfhalsdkjfh(e);
-      } */
+      }
 
       // _defineProperties(target, props)
       // function w(e, t) {
@@ -191,14 +208,14 @@
       // }
 
       // _getRequireWildcardCache(nodeInterop)
-      function m(e) {
-        if ("function" != typeof WeakMap) return null;
-        var t = new WeakMap(),
-          r = new WeakMap();
-        return (m = function (e) {
-          return e ? r : t;
-        })(e);
-      }
+      // function m(e) {
+      //   if ("function" != typeof WeakMap) return null;
+      //   var t = new WeakMap(),
+      //     r = new WeakMap();
+      //   return (m = function (e) {
+      //     return e ? r : t;
+      //   })(e);
+      // }
     },
   },
 ]);

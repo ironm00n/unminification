@@ -5,18 +5,21 @@
     "@babel/core": "^7.17.10",
     "@babel/types": "^7.17.10",
     "@types/babel__core": "^7.1.19",
-    "@types/node": "^17.0.33",
+    "@types/node": "^17.0.34",
     "debundle": "^0.5.4",
     "prettier": "^2.6.2",
     "rimraf": "^3.0.2"
   },
   "scripts": {
-    "rm-dist": "yarn rimraf dist",
-    "format:dist": "yarn prettier dist --write",
+    "rm-dist:src": "yarn rimraf dist",
+    "rm-dist:test": "yarn rimraf test_dist",
+    "format:dist:src": "yarn prettier dist --write",
+    "format:dist:test": "yarn prettier test_dist --write",
     "format:src": "yarn prettier src --write",
     "babel:src": "yarn babel src --out-dir dist",
-    "babel:test": "yarn babel test --out-dir dist",
-    "build:src": "yarn rm-dist && yarn babel:src && yarn format:dist",
-    "build:test": "yarn rm-dist && yarn babel:test && yarn format:dist"
+    "babel:test": "yarn babel test --out-dir test_dist",
+    "build:src": "yarn rm-dist:src && yarn babel:src && yarn format:dist:src",
+    "build:test": "yarn rm-dist:test && yarn babel:test && yarn format:dist:test",
+    "5:13:2022": "yarn rimraf dist/2022/5-13-2022 && yarn babel src/2022/5-13-2022 --out-dir dist/2022/5-13-2022 && yarn prettier dist/2022/5-13-2022 --write"
   }
 }
