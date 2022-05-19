@@ -4,6 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 
 const t = require("@babel/types");
 const {
+  _arrayLikeToArray,
   _createRawReactElement,
   _defineProperties,
   _extends,
@@ -13,6 +14,7 @@ const {
   _interopRequireWildcard,
   _isNativeReflectConstruct,
   _setPrototypeOf,
+  _toConsumableArray,
   _wrapNativeSuper,
 } = require("./functions/index.js");
 const { rename } = require("./utils");
@@ -70,6 +72,7 @@ module.exports = function myCustomPlugin() {
 
       FunctionDeclaration(path) {
         for (const func of [
+          _arrayLikeToArray,
           _createRawReactElement,
           _defineProperties,
           _extends,
@@ -79,6 +82,7 @@ module.exports = function myCustomPlugin() {
           _interopRequireWildcard,
           _isNativeReflectConstruct,
           _setPrototypeOf,
+          _toConsumableArray,
           _wrapNativeSuper,
         ]) {
           const res = func.call(this, path);
@@ -150,6 +154,7 @@ module.exports = function myCustomPlugin() {
               19566: "ActiveJoinedThreadsStoreInstance",
               681835: "Logger",
               791548: "AlsoLogger",
+              840433: "UserSettings",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;

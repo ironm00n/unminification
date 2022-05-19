@@ -1,5 +1,5 @@
 {
-  "plugins": ["./babel/index.js"],
+  "plugins": ["./dev/index.js"],
   "presets": [],
   "comments": true,
   "compact": true,

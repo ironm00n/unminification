@@ -12,12 +12,12 @@
   },
   "scripts": {
     "rm-dist:src": "yarn rimraf dist",
-    "rm-dist:test": "yarn rimraf test_dist",
+    "rm-dist:test": "yarn rimraf dev/dist",
     "format:dist:src": "yarn prettier dist --write",
-    "format:dist:test": "yarn prettier test_dist --write",
+    "format:dist:test": "yarn prettier dev/dist --write",
     "format:src": "yarn prettier src --write",
     "babel:src": "yarn babel src --out-dir dist",
-    "babel:test": "yarn babel test --out-dir test_dist",
+    "babel:test": "yarn babel dev/test --out-dir dev/dist",
     "build:src": "yarn rm-dist:src && yarn babel:src && yarn format:dist:src",
     "build:test": "yarn rm-dist:test && yarn babel:test && yarn format:dist:test",
     "5:13:2022": "yarn rimraf dist/2022/5-13-2022 && yarn babel src/2022/5-13-2022 --out-dir dist/2022/5-13-2022 && yarn prettier dist/2022/5-13-2022 --write"

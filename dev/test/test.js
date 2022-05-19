@@ -2,6 +2,42 @@
   [2134325234],
   {
     492345234521596: (p, a, e) => {
+      // function y(e, t) {
+      //   (null == t || t > e.length) && (t = e.length);
+      //   for (var n = 0, r = new Array(t); n < t; n++) r[n] = e[n];
+      //   return r;
+      // }
+
+      // _toConsumableArray
+      function m(e) {
+        return (
+          // _arrayWithoutHoles
+          (function (e) {
+            if (Array.isArray(e)) return v(e);
+          })(e) ||
+          // _iterableToArray
+          (function (e) {
+            if (("undefined" != typeof Symbol && null != e[Symbol.iterator]) || null != e["@@iterator"])
+              return Array.from(e);
+          })(e) ||
+          // _unsupportedIterableToArray
+          (function (e, t) {
+            if (!e) return;
+            if ("string" == typeof e) return v(e, t);
+            var n = Object.prototype.toString.call(e).slice(8, -1);
+            "Object" === n && e.constructor && (n = e.constructor.name);
+            if ("Map" === n || "Set" === n) return Array.from(e);
+            if ("Arguments" === n || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(n)) return v(e, t);
+          })(e) ||
+          // _nonIterableSpread
+          (function () {
+            throw new TypeError(
+              "Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."
+            );
+          })()
+        );
+      }
+
       // function G(e, t) {
       //   if (!t && e && e.__esModule) return e;
       //   if (null === e || ("object" != typeof e && "function" != typeof e)) return { default: e };
@@ -170,31 +206,31 @@
       // }
 
       // todo: _wrapNativeSuper(Class)
-      function sadkljfhalsdkjfh(e) {
-        var t = "function" == typeof Map ? new Map() : void 0;
-        sadkljfhalsdkjfh = function (e) {
-          if (null === e || !((r = e), -1 !== Function.toString.call(r).indexOf("[native code]"))) return e;
-          var r;
-          if ("function" != typeof e) throw new TypeError("Super expression must either be null or a function");
-          if (void 0 !== t) {
-            if (t.has(e)) return t.get(e);
-            t.set(e, n);
-          }
-          function n() {
-            return d(e, arguments, dsakjlhasdkjl(this).constructor);
-          }
-          n.prototype = Object.create(e.prototype, {
-            constructor: {
-              value: n,
-              enumerable: !1,
-              writable: !0,
-              configurable: !0,
-            },
-          });
-          return v(n, e);
-        };
-        return sadkljfhalsdkjfh(e);
-      }
+      // function sadkljfhalsdkjfh(e) {
+      //   var t = "function" == typeof Map ? new Map() : void 0;
+      //   sadkljfhalsdkjfh = function (e) {
+      //     if (null === e || !((r = e), -1 !== Function.toString.call(r).indexOf("[native code]"))) return e;
+      //     var r;
+      //     if ("function" != typeof e) throw new TypeError("Super expression must either be null or a function");
+      //     if (void 0 !== t) {
+      //       if (t.has(e)) return t.get(e);
+      //       t.set(e, n);
+      //     }
+      //     function n() {
+      //       return d(e, arguments, dsakjlhasdkjl(this).constructor);
+      //     }
+      //     n.prototype = Object.create(e.prototype, {
+      //       constructor: {
+      //         value: n,
+      //         enumerable: !1,
+      //         writable: !0,
+      //         configurable: !0,
+      //       },
+      //     });
+      //     return v(n, e);
+      //   };
+      //   return sadkljfhalsdkjfh(e);
+      // }
 
       // _defineProperties(target, props)
       // function w(e, t) {
