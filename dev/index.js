@@ -2,22 +2,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 
-const t = require("@babel/types");
-const {
-  _arrayLikeToArray,
-  _createRawReactElement,
-  _defineProperties,
-  _extends,
-  _getPrototypeOf,
-  _getRequireWildcardCache,
-  _interopRequireDefault,
-  _interopRequireWildcard,
-  _isNativeReflectConstruct,
-  _setPrototypeOf,
-  _toConsumableArray,
-  _wrapNativeSuper,
-} = require("./functions/index.js");
-const { rename } = require("./utils");
+Error.stackTraceLimit = 10000000;
 
 const c = {
   RESET: "\u001B[0m",
@@ -38,12 +23,17 @@ const c = {
   BRIGHT_CYAN: "\u001B[96m",
   BRIGHT_WHITE: "\u001B[97m",
 };
+
 exports.colors = c;
 
-const log = false;
+const log = true;
 exports.log = log;
 
-module.exports = function myCustomPlugin() {
+const t = require("@babel/types");
+const helperFunctions = require("./functions/index.js");
+const { rename } = require("./utils");
+
+exports.default = function myCustomPlugin() {
   return {
     /**
      * @type {import('@babel/traverse').Visitor}
@@ -71,20 +61,8 @@ module.exports = function myCustomPlugin() {
       },
 
       FunctionDeclaration(path) {
-        for (const func of [
-          _arrayLikeToArray,
-          _createRawReactElement,
-          _defineProperties,
-          _extends,
-          _getPrototypeOf,
-          _getRequireWildcardCache,
-          _interopRequireDefault,
-          _interopRequireWildcard,
-          _isNativeReflectConstruct,
-          _setPrototypeOf,
-          _toConsumableArray,
-          _wrapNativeSuper,
-        ]) {
+        for (const func of Object.values(helperFunctions)) {
+          if (typeof func !== "function") continue;
           const res = func.call(this, path);
           if (res) break;
         }

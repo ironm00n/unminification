@@ -49,6 +49,7 @@ module.exports = function (path) {
     t.isObjectProperty(path.node.body.body[4].argument.properties[5]) &&
     t.isIdentifier(path.node.body.body[4].argument.properties[5].key, { name: "_owner" })
   ) {
+    rename(path.scope.parent, path.node.id.name, "_createRawReactElement");
     rename(path.scope, path.node.id.name, "_createRawReactElement");
     rename(path.scope, path.node.params[0].name, "type");
     rename(path.scope, path.node.params[1].name, "props");

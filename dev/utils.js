@@ -2,7 +2,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const t = require("@babel/types");
-const { log, colors: c } = require("./index.js");
+const { log, colors: c } = require(".");
 
 /**
  * Rename a variable in the scope
@@ -10,16 +10,15 @@ const { log, colors: c } = require("./index.js");
  * @param {string} oldName
  * @param {string} newName
  * @param {import('@babel/traverse').Node} [block]
+ * @returns {boolean}
  */
 exports.rename = function rename(scope, oldName, newName, block) {
-  if (oldName === newName) return;
-  while (newName in scope.bindings) {
-    newName += "_";
-  }
+  if (typeof oldName !== "string" || typeof newName !== "string" || oldName === newName) return false;
+  // while (newName in scope.bindings) newName += "_";
   if (log)
     console.log(`[${c.BRIGHT_BLUE}rename${c.RESET}] ${c.GRAY}${oldName}${c.RESET} → ${c.GRAY}${newName}${c.RESET}`);
-  if (block) scope.rename(oldName, newName, block);
-  else scope.rename(oldName, newName);
+  // if (newName === "gen" || newName === "reject") console.trace(`${oldName} → ${newName}: ${scope.block.type}`);
+  return block ? scope.rename(oldName, newName, block) : scope.rename(oldName, newName), true;
 };
 
 /**

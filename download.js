@@ -72,15 +72,23 @@ const urls = [
 
 for (const urlEnding of urls) {
   https.get(`https://canary.discord.com${urlEnding}`, (res) => {
-    const path = `${__dirname}/src/${new Date().getFullYear()}/${
+    const archivePath = `${__dirname}/src/${new Date().getFullYear()}/${
       new Date().getMonth() + 1
     }-${new Date().getDate()}_${new Date().getHours()}-${new Date().getMinutes()}`;
-    fs.mkdirSync(path, { recursive: true });
-    const filePath = fs.createWriteStream(`${path}/${urlEnding.substring(8)}`);
-    res.pipe(filePath);
-    filePath.on("finish", () => {
-      filePath.close();
-      console.log("Download Completed");
+    const currentPath = `${__dirname}/src/current`;
+    fs.mkdirSync(archivePath, { recursive: true });
+    const archiveFilePath = fs.createWriteStream(`${archivePath}/${urlEnding.substring(8)}`);
+    fs.mkdirSync(currentPath, { recursive: true });
+    const currentFilePath = fs.createWriteStream(`${currentPath}/${urlEnding.substring(8)}`);
+    res.pipe(archiveFilePath);
+    res.pipe(currentFilePath);
+    archiveFilePath.on("finish", () => {
+      archiveFilePath.close();
+      console.log("[archive] Downloaded file:", urlEnding);
+    });
+    currentFilePath.on("finish", () => {
+      currentFilePath.close();
+      console.log("[current] Downloaded file:", urlEnding);
     });
   });
 }

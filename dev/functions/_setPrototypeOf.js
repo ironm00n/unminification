@@ -47,6 +47,7 @@ module.exports = function (path) {
     t.isIdentifier(path.node.params[0]) &&
     t.isIdentifier(path.node.params[1])
   ) {
+    rename(path.scope.parent, path.node.id.name, "_setPrototypeOf");
     rename(path.scope, path.node.id.name, "_setPrototypeOf");
     rename(path.scope, path.node.params[0].name, "object");
     rename(path.scope, path.node.params[1].name, "prototype");

@@ -63,6 +63,7 @@ module.exports = function (path) {
     t.isUpdateExpression(path.node.body.body[0].update, { operator: "++" }) &&
     t.isIdentifier(path.node.body.body[0].update.argument)
   ) {
+    rename(path.scope.parent, path.node.id.name, "_defineProperties");
     rename(path.scope, path.node.id.name, "_defineProperties");
     rename(path.scope, path.node.params[0].name, "target");
     rename(path.scope, path.node.params[1].name, "object");

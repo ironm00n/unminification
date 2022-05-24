@@ -25,6 +25,7 @@ module.exports = function (path) {
     t.isIdentifier(path.node.body.body[0].argument.test.left, { name: path.node.params[0].name })
   ) {
     rename(path.scope.parent, path.node.id.name, "_interopRequireDefault");
+    rename(path.scope, path.node.id.name, "_interopRequireDefault");
     rename(path.scope, path.node.params[0].name, "obj");
     return true;
   }

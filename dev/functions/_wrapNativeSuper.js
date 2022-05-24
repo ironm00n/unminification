@@ -284,24 +284,29 @@ module.exports = function (path) {
     t.isIdentifier(path.node.body.body[2].argument.arguments[0]) &&
     t.isIdentifier(path.node.body.body[2].argument.callee)
   ) {
+    rename(path.scope.parent, path.node.id.name, "_wrapNativeSuper");
     rename(path.scope, path.node.id.name, "_wrapNativeSuper");
     rename(path.scope, path.node.params[0].name, "Class");
     rename(path.scope, path.node.body.body[0].declarations[0].id.name, "_cache");
 
-    path.scope.traverse(path.node.body.body[1].expression, {
-      FunctionExpression(path) {
-        if (
-          !path.node.id?.name &&
-          t.isFunctionExpression(path.node) &&
-          path.node.params.length === 1 &&
-          t.isIdentifier(path.node.params[0]) &&
-          t.isFunctionDeclaration(path.node.body.body[4])
-        ) {
-          rename(path.scope, path.node.params[0].name, "Class");
-          rename(path.scope, path.node.body.body[4].id.name, "Wrapper");
-        }
+    path.scope.traverse(
+      path.node.body.body[1].expression,
+      {
+        FunctionExpression(path) {
+          if (
+            !path.node.id?.name &&
+            t.isFunctionExpression(path.node) &&
+            path.node.params.length === 1 &&
+            t.isIdentifier(path.node.params[0]) &&
+            t.isFunctionDeclaration(path.node.body.body[4])
+          ) {
+            rename(path.scope, path.node.params[0].name, "Class");
+            rename(path.scope, path.node.body.body[4].id.name, "Wrapper");
+          }
+        },
       },
-    });
+      this
+    );
     return true;
   }
   return false;

@@ -48,6 +48,7 @@ module.exports = function (path) {
     t.isIdentifier(path.node.body.body[2].argument.callee.right.body.body[0].argument.consequent) &&
     t.isIdentifier(path.node.body.body[2].argument.callee.right.body.body[0].argument.alternate)
   ) {
+    rename(path.scope.parent, path.node.id.name, "_getRequireWildcardCache");
     rename(path.scope, path.node.id.name, "_getRequireWildcardCache");
     rename(path.scope, path.node.params[0].name, "nodeInterop");
     rename(path.scope, path.node.body.body[1].declarations[0].id.name, "cacheBabelInterop");

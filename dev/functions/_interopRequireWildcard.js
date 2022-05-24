@@ -121,6 +121,7 @@ module.exports = function (path) {
     t.isReturnStatement(path.node.body.body[8]) &&
     t.isIdentifier(path.node.body.body[8].argument)
   ) {
+    rename(path.scope.parent, path.node.id.name, "_interopRequireWildcard");
     rename(path.scope, path.node.id.name, "_interopRequireWildcard");
     rename(path.scope, path.node.params[0].name, "obj");
     rename(path.scope, path.node.params[1].name, "nodeInterop");

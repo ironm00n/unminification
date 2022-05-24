@@ -82,6 +82,7 @@ module.exports = function (path) {
     t.isReturnStatement(path.node.body.body[3].block.body[1]) &&
     isTrue(path.node.body.body[3].block.body[1].argument)
   ) {
+    rename(path.scope.parent, path.node.id.name, "_isNativeReflectConstruct");
     rename(path.scope, path.node.id.name, "_isNativeReflectConstruct");
     return true;
   }

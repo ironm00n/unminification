@@ -91,6 +91,7 @@ module.exports = function (path) {
     path.node.body.body[0].expression.right.right.params.length === 1 &&
     t.isIdentifier(path.node.body.body[0].expression.right.right.params[0])
   ) {
+    rename(path.scope.parent, path.node.id.name, "_extends");
     rename(path.scope, path.node.id.name, "_extends");
     return true;
   }
