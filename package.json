@@ -20,6 +20,7 @@
     "babel:test": "yarn babel dev/test --out-dir dev/dist",
     "build:src": "yarn rm-dist:src && yarn babel:src && yarn format:dist:src",
     "build:test": "yarn rm-dist:test && yarn babel:test && yarn format:dist:test",
-    "5:16": "yarn rimraf dist/2022/5-16_0-51 && yarn babel src/2022/5-16_0-51 --out-dir dist/2022/5-16_0-51 && yarn prettier dist/2022/5-16_0-51 --write"
+    "5:16": "yarn rimraf dist/2022/5-16_0-51 && yarn babel src/2022/5-16_0-51 --out-dir dist/2022/5-16_0-51 && yarn prettier dist/2022/5-16_0-51 --write",
+    "download": "yarn rimraf src/current && node download.js && yarn build:src"
   }
 }
