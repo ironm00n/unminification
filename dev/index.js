@@ -113,6 +113,11 @@ exports.default = function myCustomPlugin() {
               681835: "Logger",
               791548: "AlsoLogger",
               840433: "UserSettings",
+              198756: "GuildStageConstants",
+              413577: "ExperimentUtils",
+              86298: "ExperimentStoreImport",
+              686524: "ExperimentsImport",
+              398521: "ExperimentConstants",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;

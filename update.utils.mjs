@@ -1,10 +1,10 @@
 // @ts-check
 import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
-import * as url from "url";
+import { fileURLToPath } from "url";
 import { colors as c } from "./dev/colors.js";
 
-const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
+const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 export async function getUrls() {
   const page = await fetch("https://canary.discord.com/app").then((res) => res.text());

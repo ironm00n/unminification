@@ -1,38 +1,7 @@
 // @ts-check
-import { spawn } from "child_process";
 import { colors as c } from "./dev/colors.js";
+import { cmd } from "./dev/command_line_utils.js";
 import { download, folder, getUrls } from "./update.utils.mjs";
-
-/**
- * @param {string} prefix
- * @param {string} command
- * @param {string[]} args
- */
-function cmd(prefix, command, args) {
-  return new Promise((resolve, reject) => {
-    const thing = spawn(command, args, { stdio: "pipe" });
-
-    thing.stdout.on("data", (data) => {
-      process.stdout.write(`${prefix} ${data}`);
-    });
-
-    thing.stderr.on("data", (data) => {
-      process.stderr.write(`${prefix} ${data}`);
-    });
-
-    thing.on("close", (code) => {
-      if (code === 0) {
-        resolve(code);
-      } else {
-        reject(code);
-      }
-    });
-
-    thing.on("error", (err) => {
-      reject(err);
-    });
-  });
-}
 
 console.time();
 

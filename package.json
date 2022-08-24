@@ -1,26 +1,18 @@
 {
   "license": "MIT",
   "dependencies": {
-    "@babel/cli": "^7.17.10",
-    "@babel/core": "^7.17.10",
-    "@babel/types": "^7.17.10",
+    "@babel/cli": "^7.18.10",
+    "@babel/core": "^7.18.13",
+    "@babel/types": "^7.18.13",
     "@types/babel__core": "^7.1.19",
-    "@types/node": "^17.0.34",
+    "@types/node": "^18.7.11",
     "debundle": "^0.5.4",
     "node-html-parser": "^5.4.2-0",
-    "prettier": "^2.6.2",
+    "prettier": "^2.7.1",
     "rimraf": "^3.0.2"
   },
   "scripts": {
-    "rm-dist:src": "yarn rimraf dist",
-    "rm-dist:test": "yarn rimraf dev/dist",
-    "format:dist:src": "yarn prettier dist --write",
-    "format:dist:test": "yarn prettier dev/dist --write",
-    "format:src": "yarn prettier src --write",
-    "babel:src": "yarn babel src --out-dir dist",
-    "babel:test": "yarn babel dev/test --out-dir dev/dist",
-    "build:src": "yarn rm-dist:src && yarn babel:src && yarn format:dist:src",
-    "build:test": "yarn rm-dist:test && yarn babel:test && yarn format:dist:test",
-    "download": "yarn rimraf src/current && node download.mjs && yarn build:src"
-  }
+    "fetch": "node update.mjs"
+  },
+  "packageManager": "yarn@3.2.2"
 }
