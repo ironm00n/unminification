@@ -6,7 +6,7 @@ Error.stackTraceLimit = 10000000;
 
 const { colors: c } = require("./colors.js");
 
-const log = true;
+const log = false;
 exports.log = log;
 
 const t = require("@babel/types");
@@ -118,6 +118,12 @@ exports.default = function myCustomPlugin() {
               86298: "ExperimentStoreImport",
               686524: "ExperimentsImport",
               398521: "ExperimentConstants",
+              423046: "AuthenticationStoreInstance",
+              441365: "BatchedStoreListener",
+              // 479219: '',
+              // 136166: '',
+              56596: "Store",
+              728429: "UserStoreInstance",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
@@ -132,10 +138,11 @@ exports.default = function myCustomPlugin() {
           t.isIdentifier(path.node.object, { name: "exports" }) &&
           t.isIdentifier(path.node.property) &&
           t.isAssignmentExpression(path.parent, { operator: "=" }) &&
-          t.isIdentifier(path.parent.right) &&
-          path.node.property.name !== "default"
+          t.isIdentifier(path.parent.right)
         ) {
-          rename(path.scope, path.parent.right.name, path.node.property.name);
+          const newName = path.node.property.name === "default" ? "defaultExport" : path.node.property.name;
+
+          rename(path.scope, path.parent.right.name, newName);
         }
       },
 

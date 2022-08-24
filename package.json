@@ -5,7 +5,7 @@
     "@babel/core": "^7.18.13",
     "@babel/types": "^7.18.13",
     "@types/babel__core": "^7.1.19",
-    "@types/node": "^18.7.11",
+    "@types/node": "^18.7.13",
     "debundle": "^0.5.4",
     "node-html-parser": "^5.4.2-0",
     "prettier": "^2.7.1",

@@ -1,0 +1,29 @@
+// @ts-check
+import fs from "fs/promises";
+import { getNestedFiles } from "./dev/command_line_utils.js";
+
+const files = await getNestedFiles("./dist/current");
+
+/**
+ * @type {Record<number, number>}
+ */
+const modules = {};
+
+const regex = /require\((\d+)\)/g;
+
+for (const file of files) {
+  const contents = (await fs.readFile(file)).toString();
+
+  let match;
+  while ((match = regex.exec(contents)) !== null) {
+    const module = match[1];
+    if (!modules[module]) {
+      modules[module] = 0;
+    }
+    modules[module]++;
+  }
+}
+
+const modulesArray = Object.entries(modules).sort((a, b) => b[1] - a[1]);
+
+console.dir(modulesArray);

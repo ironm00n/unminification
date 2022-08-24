@@ -24,9 +24,8 @@ export async function getUrls() {
 
 /**
  * @param {number} number
- * @param {number} length
  */
-function pad(number, length = 2) {
+function pad(number) {
   return number.toString().padStart(2, "0");
 }
 
