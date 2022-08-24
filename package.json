@@ -7,6 +7,7 @@
     "@types/babel__core": "^7.1.19",
     "@types/node": "^17.0.34",
     "debundle": "^0.5.4",
+    "node-html-parser": "^5.4.2-0",
     "prettier": "^2.6.2",
     "rimraf": "^3.0.2"
   },
@@ -20,7 +21,6 @@
     "babel:test": "yarn babel dev/test --out-dir dev/dist",
     "build:src": "yarn rm-dist:src && yarn babel:src && yarn format:dist:src",
     "build:test": "yarn rm-dist:test && yarn babel:test && yarn format:dist:test",
-    "5:16": "yarn rimraf dist/2022/5-16_0-51 && yarn babel src/2022/5-16_0-51 --out-dir dist/2022/5-16_0-51 && yarn prettier dist/2022/5-16_0-51 --write",
-    "download": "yarn rimraf src/current && node download.js && yarn build:src"
+    "download": "yarn rimraf src/current && node download.mjs && yarn build:src"
   }
 }

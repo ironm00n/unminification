@@ -2,7 +2,8 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const t = require("@babel/types");
-const { log, colors: c } = require(".");
+const { log } = require(".");
+const { colors: c } = require("./colors");
 
 /**
  * Rename a variable in the scope
