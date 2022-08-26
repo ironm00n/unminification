@@ -124,6 +124,13 @@ exports.default = function myCustomPlugin() {
               // 136166: '',
               56596: "Store",
               728429: "UserStoreInstance",
+              71246: "Compare",
+              530250: "Flex",
+              211136: "SelectedChannelStoreInstance",
+              864489: "Platform",
+              772575: "Heading",
+              308920: "Spyware",
+              194322: "ModalManager",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
