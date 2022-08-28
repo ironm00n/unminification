@@ -1,7 +1,7 @@
 // @ts-check
 import { colors as c } from "./dev/colors.js";
 import { cmd } from "./dev/command_line_utils.js";
-import { download, folder, getUrls } from "./update.utils.mjs";
+import { download, downloadInline, folder, getDiscord, getUrls } from "./update.utils.mjs";
 
 console.time();
 
@@ -14,8 +14,11 @@ await Promise.all([
 
 console.log(`${c.BRIGHT_MAGENTA} Downloading new files...${c.RESET}`);
 
-const urls = await getUrls();
+const discord = await getDiscord();
+
+const urls = await getUrls(discord);
 await download(urls);
+await downloadInline(discord);
 
 console.log(`${c.BRIGHT_MAGENTA} Transpiling new files...${c.RESET}`);
 

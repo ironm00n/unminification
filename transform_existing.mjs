@@ -11,10 +11,6 @@ const USE_QUEUE = true;
 
 console.time();
 
-const files = (await getNestedFiles("./src"))
-  .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-  .sort((a, b) => (a.includes("current") ? -1 : 1));
-
 console.log(`${c.BRIGHT_MAGENTA} Removing old dist folder...${c.RESET}`);
 await cmd(``, "yarn", ["rimraf", "dist"]);
 
@@ -22,8 +18,9 @@ if (USE_QUEUE) {
   // console.log(`${c.BRIGHT_MAGENTA} Transpiling all files...${c.RESET}`);
   console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
 
-  const files = (await getNestedFiles("./src")).sort((a, b) => (a.includes("current") ? -1 : 1));
-
+  const files = (await getNestedFiles("./src"))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    .sort((a, b) => (a.includes("current") ? -1 : 1));
   {
     const queue = new PQueue({ concurrency: 14 });
 
@@ -38,18 +35,6 @@ if (USE_QUEUE) {
 
     await queue.addAll(promises);
   }
-
-  // console.log(`${c.BRIGHT_MAGENTA} Formatting all transpiled files...${c.RESET}`);
-
-  // {
-  //   const queue = new PQueue({ concurrency: 14 });
-
-  //   const promises = files.map(
-  //     (path) => () => cmd(``, "yarn", ["prettier", `dist${path.substring("src".length)}`, "--write"])
-  //   );
-
-  //   await queue.addAll(promises);
-  // }
 } else {
   console.log(`${c.BRIGHT_MAGENTA} Transpiling all files...${c.RESET}`);
 
