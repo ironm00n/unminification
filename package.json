@@ -13,7 +13,9 @@
     "rimraf": "^3.0.2"
   },
   "scripts": {
-    "fetch": "node update.mjs"
+    "fetch": "node update.mjs",
+    "transform": "node transform_existing.mjs",
+    "dev": "yarn rimraf dev/dist && yarn babel dev/test --out-dir dev/dist && yarn prettier dev/dist --write"
   },
   "packageManager": "yarn@3.2.2"
 }

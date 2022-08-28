@@ -13,6 +13,73 @@ const t = require("@babel/types");
 const helperFunctions = require("./functions/index.js");
 const { rename } = require("./utils");
 
+const reserved = [
+  "abstract",
+  "arguments",
+  "await",
+  "boolean",
+  "break",
+  "byte",
+  "case",
+  "catch",
+  "char",
+  "class",
+  "const",
+  "continue",
+  "debugger",
+  "default",
+  "delete",
+  "do",
+  "double",
+  "else",
+  "enum",
+  "eval",
+  "export",
+  "extends",
+  "false",
+  "final",
+  "finally",
+  "float",
+  "for",
+  "function",
+  "goto",
+  "if",
+  "implements",
+  "import",
+  "in",
+  "instanceof",
+  "int",
+  "interface",
+  "let",
+  "long",
+  "native",
+  "new",
+  "null",
+  "package",
+  "private",
+  "protected",
+  "public",
+  "return",
+  "short",
+  "static",
+  "super",
+  "switch",
+  "synchronized",
+  "this",
+  "throw",
+  "throws",
+  "transient",
+  "true",
+  "try",
+  "typeof",
+  "var",
+  "void",
+  "volatile",
+  "while",
+  "with",
+  "yield",
+];
+
 exports.default = function myCustomPlugin() {
   return {
     /**
@@ -72,6 +139,25 @@ exports.default = function myCustomPlugin() {
       VariableDeclaration(path) {
         for (const declaration of path.node.declarations) {
           if (!t.isIdentifier(declaration.id)) continue;
+
+          /* destructured vars */
+          if (
+            t.isMemberExpression(declaration.init) &&
+            t.isIdentifier(declaration.init.object) &&
+            t.isIdentifier(declaration.init.property) &&
+            !declaration.init.computed &&
+            !t.isForStatement(path.parent)
+          ) {
+            // console.dir(path);
+
+            let newName = declaration.init.property.name;
+
+            if (reserved.includes(newName)) {
+              newName = `$${newName}`;
+            }
+
+            rename(path.scope, declaration.id.name, newName, { duplicates: true });
+          }
 
           /**
            * @param {t.VariableDeclarator} dec
@@ -141,7 +227,7 @@ exports.default = function myCustomPlugin() {
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
-            rename(path.scope, declaration.id.name, newName);
+            rename(path.scope, declaration.id.name, newName, { duplicates: true });
           }
         }
       },
@@ -156,7 +242,7 @@ exports.default = function myCustomPlugin() {
         ) {
           const newName = path.node.property.name === "default" ? "defaultExport" : path.node.property.name;
 
-          rename(path.scope, path.parent.right.name, newName);
+          rename(path.scope, path.parent.right.name, newName, { duplicates: true });
         }
       },
 
@@ -175,3 +261,7 @@ exports.default = function myCustomPlugin() {
     },
   };
 };
+
+// (function wait() {
+//   setTimeout(wait, 1000);
+// })();

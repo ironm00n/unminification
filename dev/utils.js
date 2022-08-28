@@ -2,6 +2,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 const t = require("@babel/types");
+const { assert } = require("console");
 const { log } = require(".");
 const { colors: c } = require("./colors");
 
@@ -10,12 +11,24 @@ const { colors: c } = require("./colors");
  * @param {import('@babel/traverse').Scope} scope
  * @param {string} oldName
  * @param {string} newName
- * @param {import('@babel/traverse').Node} [block]
+ * @param {{block?: import('@babel/traverse').Node, duplicates?: boolean}} [options={}]
  * @returns {boolean}
  */
-exports.rename = function rename(scope, oldName, newName, block) {
+exports.rename = function rename(scope, oldName, newName, { block, duplicates = false } = {}) {
   if (typeof oldName !== "string" || typeof newName !== "string" || oldName === newName) return false;
-  // while (newName in scope.bindings) newName += "_";
+
+  if (duplicates) {
+    for (let i = 0; i < 20; i++) {
+      if (scope.hasBinding(newName)) {
+        newName += "_";
+      } else break;
+    }
+
+    if (oldName === newName) return false;
+
+    assert(!scope.hasBinding(newName), `${oldName} -> ${newName} is already defined`);
+  }
+
   if (log)
     console.log(`[${c.BRIGHT_BLUE}rename${c.RESET}] ${c.GRAY}${oldName}${c.RESET} → ${c.GRAY}${newName}${c.RESET}`);
   // if (newName === "gen" || newName === "reject") console.trace(`${oldName} → ${newName}: ${scope.block.type}`);

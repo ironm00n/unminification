@@ -175,19 +175,13 @@ module.exports = function (path) {
       {
         FunctionExpression(funcPath) {
           if (funcPath.scope.hasBinding(path.node.body.body[0]["argument"].body.body[0].declarations[0].id.name))
-            rename(
-              funcPath.scope,
-              path.node.body.body[0]["argument"].body.body[0].declarations[0].id.name,
-              "self",
-              path.node.body.body[0]["argument"] /* .body.body[0] */
-            );
+            rename(funcPath.scope, path.node.body.body[0]["argument"].body.body[0].declarations[0].id.name, "self", {
+              block: path.node.body.body[0]["argument"] /* .body.body[0] */,
+            });
           if (funcPath.scope.hasBinding(path.node.body.body[0]["argument"].body.body[0].declarations[1].id.name))
-            rename(
-              funcPath.scope,
-              path.node.body.body[0]["argument"].body.body[0].declarations[1].id.name,
-              "args",
-              path.node.body.body[0]["argument"] /* .body.body[0] */
-            );
+            rename(funcPath.scope, path.node.body.body[0]["argument"].body.body[0].declarations[1].id.name, "args", {
+              block: path.node.body.body[0]["argument"] /* .body.body[0] */,
+            });
           if (
             funcPath.scope.hasBinding(
               path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].params[0].name
@@ -197,7 +191,7 @@ module.exports = function (path) {
               funcPath.scope,
               path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].params[0].name,
               "resolve",
-              path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block
+              { block: path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block }
             );
           if (
             funcPath.scope.hasBinding(
@@ -208,7 +202,7 @@ module.exports = function (path) {
               funcPath.scope,
               path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].params[1].name,
               "reject",
-              path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block
+              { block: path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block }
             );
           if (
             funcPath.scope.hasBinding(
@@ -220,7 +214,7 @@ module.exports = function (path) {
               path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.body[0].declarations[0].id
                 .name,
               "gen",
-              path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block
+              { block: path.node.body.body[0]["argument"].body.body[1].argument.arguments[0].body.block }
             );
           }
         },
