@@ -80,7 +80,7 @@ export async function download(urls) {
  * @param {string} currentName
  * @param {string} content
  */
-async function createFile(archiveName, currentName, content) {
+export async function createFile(archiveName, currentName, content) {
   const archivePath = `${__dirname}/src/${folder}`;
   await mkdir(archivePath, { recursive: true });
   await writeFile(`${archivePath}/${archiveName}`, content);
