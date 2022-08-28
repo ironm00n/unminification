@@ -131,6 +131,7 @@ exports.default = function myCustomPlugin() {
               772575: "Heading",
               308920: "Spyware",
               194322: "ModalManager",
+              118915: "REST",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
