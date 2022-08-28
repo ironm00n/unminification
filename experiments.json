@@ -1223,13 +1223,6 @@
     "buckets": [0, 1]
   },
   {
-    "id": "2022-04_notify_on_close",
-    "type": "user",
-    "title": "Display a desktop notification on app close",
-    "description": ["Control", "Treatment 1: Display notification on close"],
-    "buckets": [0, 1]
-  },
-  {
     "id": "2022-07_report_raids",
     "type": "guild",
     "title": "Report Raids",
@@ -1237,24 +1230,10 @@
     "buckets": [0, 1]
   },
   {
-    "id": "2022-05_vanity_url_target",
-    "type": "guild",
-    "title": "Vanity URL Targeting",
-    "description": ["Control", "Treatment 1: Enabled"],
-    "buckets": [0, 1]
-  },
-  {
     "id": "2022-07_bot_data_access",
     "type": "user",
     "title": "Show Bot Data Access data in desktop user (bot) profile modal",
     "description": ["Control", "Treatment 1: Show Bot Data Access Tab"],
-    "buckets": [0, 1]
-  },
-  {
-    "id": "2021-04_friend_nicknames",
-    "type": "user",
-    "title": "Friend nicknames",
-    "description": ["Control", "Treatment 1: Enable friend nicknames"],
     "buckets": [0, 1]
   }
 ]

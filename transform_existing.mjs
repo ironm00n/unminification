@@ -3,8 +3,11 @@
 // individual = 2:25.521 (m:ss.mmm)
 
 // @ts-check
+import PQueue from "p-queue";
 import { colors as c } from "./dev/colors.js";
 import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+
+const USE_QUEUE = true;
 
 console.time();
 
@@ -12,26 +15,37 @@ console.log(`${c.BRIGHT_MAGENTA} Removing old dist folder...${c.RESET}`);
 
 await cmd(``, "yarn", ["rimraf", "dist"]);
 
-if (true) {
+if (USE_QUEUE) {
   console.log(`${c.BRIGHT_MAGENTA} Transpiling all files...${c.RESET}`);
 
   const files = await getNestedFiles("./src");
 
-  await Promise.all(
-    files.map((path) =>
-      cmd(``, "node_modules/.bin/babel", [
-        path,
-        "--out-dir",
-        `dist${path.substring("src".length, path.lastIndexOf("/"))}`,
-      ])
-    )
-  );
+  {
+    const queue = new PQueue({ concurrency: 14 });
+
+    const promises = files.map(
+      (path) => () =>
+        cmd(``, "node_modules/.bin/babel", [
+          path,
+          "--out-dir",
+          `dist${path.substring("src".length, path.lastIndexOf("/"))}`,
+        ])
+    );
+
+    await queue.addAll(promises);
+  }
 
   console.log(`${c.BRIGHT_MAGENTA} Formatting all transpiled files...${c.RESET}`);
 
-  await Promise.all(
-    files.map((path) => cmd(``, "yarn", ["prettier", `dist${path.substring("src".length)}`, "--write"]))
-  );
+  {
+    const queue = new PQueue({ concurrency: 14 });
+
+    const promises = files.map(
+      (path) => () => cmd(``, "yarn", ["prettier", `dist${path.substring("src".length)}`, "--write"])
+    );
+
+    await queue.addAll(promises);
+  }
 } else {
   console.log(`${c.BRIGHT_MAGENTA} Transpiling all files...${c.RESET}`);
 

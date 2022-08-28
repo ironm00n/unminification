@@ -8,6 +8,7 @@
     "@types/node": "^18.7.13",
     "debundle": "^0.5.4",
     "node-html-parser": "^5.4.2-0",
+    "p-queue": "^7.3.0",
     "prettier": "^2.7.1",
     "rimraf": "^3.0.2"
   },

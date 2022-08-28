@@ -132,6 +132,12 @@ exports.default = function myCustomPlugin() {
               308920: "Spyware",
               194322: "ModalManager",
               118915: "REST",
+              956704: "LegacyExperimentStore",
+              536211: "ActionsListenersStoresAndStates",
+              294184: "__spread",
+              956117: "ButtonUtils",
+              60022: "Sentry",
+              644263: "ChannelStoreInstance",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
