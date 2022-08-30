@@ -1,15 +1,15 @@
 // @ts-check
 import { colors as c } from "./dev/colors.js";
-import { cmd } from "./dev/command_line_utils.js";
-import { download, downloadInline, folder, getDiscord, getUrls } from "./update.utils.mjs";
+import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+import { download, downloadInline, folder, getDiscord, getUrls, prettierAll, transpileQueue } from "./update.utils.mjs";
 
 console.time();
 
 console.log(`${c.BRIGHT_MAGENTA} Removing old current directory...${c.RESET}`);
 
 await Promise.all([
-  cmd(`[${c.BRIGHT_RED}1${c.RESET}]`, "yarn", ["rimraf", "src/current"]),
-  cmd(`[${c.BRIGHT_YELLOW}2${c.RESET}]`, "yarn", ["rimraf", "dist/current"]),
+  cmd(`[${c.BRIGHT_RED}remove src/current${c.RESET}]`, "yarn", ["rimraf", "src/current"]),
+  cmd(`[${c.BRIGHT_YELLOW}remove dist/current${c.RESET}]`, "yarn", ["rimraf", "dist/current"]),
 ]);
 
 console.log(`${c.BRIGHT_MAGENTA} Downloading new files...${c.RESET}`);
@@ -20,20 +20,15 @@ const urls = await getUrls(discord);
 await download(urls);
 await downloadInline(discord);
 
-console.log(`${c.BRIGHT_MAGENTA} Transpiling new files...${c.RESET}`);
+console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting new files...${c.RESET}`);
 
-await Promise.all([
-  cmd(`[${c.BRIGHT_RED}1${c.RESET}]`, "node_modules/.bin/babel", ["src/current", "--out-dir", "dist/current"]),
-  cmd(`[${c.BRIGHT_YELLOW}2${c.RESET}]`, "node_modules/.bin/babel", [`src/${folder}`, "--out-dir", `dist/${folder}`]),
-]);
+const srcCurrentPath = await getNestedFiles("./src/current");
+const srcArchivePaths = await getNestedFiles(`src/${folder}`);
 
-console.log(`${c.BRIGHT_MAGENTA} Formatting new files...${c.RESET}`);
+const currentBabel = transpileQueue(srcCurrentPath);
+const currentSrcPrettier = prettierAll(srcCurrentPath);
+const archiveSrcPrettier = prettierAll(srcArchivePaths);
 
-await Promise.all([
-  cmd(`[${c.BRIGHT_RED}1${c.RESET}]`, "yarn", ["prettier", "src/current", "--write"]),
-  cmd(`[${c.YELLOW}2${c.RESET}]`, `yarn`, ["prettier", `src/${folder}`, "--write"]),
-  cmd(`[${c.GREEN}3${c.RESET}]`, `yarn`, ["prettier", "dist/current", "--write"]),
-  cmd(`[${c.BRIGHT_BLUE}4${c.RESET}]`, `yarn`, ["prettier", `dist/${folder}`, "--write"]),
-]);
+await Promise.all([currentBabel, currentSrcPrettier, archiveSrcPrettier]);
 
 console.timeEnd();

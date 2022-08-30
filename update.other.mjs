@@ -1,16 +1,19 @@
 // @ts-check
 
+console.time();
+
 import { mkdir, readFile, writeFile } from "fs/promises";
-import { fileURLToPath } from "url";
+import PQueue from "p-queue";
 import { colors as c } from "./dev/colors.js";
 import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+import { babelFull, concurrency, prettier, transpileQueue } from "./update.utils.mjs";
 
 const zero = (await readFile("./dist/current/current-0.js")).toString().split("\n");
 
 /**
  * @type {{name: string, file: string}[]}
  */
-const files = [];
+const otherFiles = [];
 
 await cmd(``, "yarn", ["rimraf", "./src/other"]);
 
@@ -28,23 +31,16 @@ for (const line of zero) {
   }
 
   if (match1 && match2) {
-    console.log(line);
-
     const regex = /.*?(\d+): "(\w+)",/;
     const match = line.match(regex);
     if (match) {
-      console.dir(match);
-
-      files.push({
+      otherFiles.push({
         name: `${match[1]}.js`,
         file: `${match[2]}.js`,
       });
     }
   }
 }
-console.dir(files);
-
-const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 /**
  * @param {string} other
@@ -52,29 +48,54 @@ const __dirname = fileURLToPath(new URL(".", import.meta.url));
  * @param {string} content
  */
 async function createFile(other, all, content) {
-  const archivePath = `${__dirname}/src/other`;
-  await mkdir(archivePath, { recursive: true });
-  await writeFile(`${archivePath}/${other}`, content);
-  console.log(`[${c.CYAN}current${c.RESET}] Downloaded file: ${other}`);
+  const otherPath = `./src/other`;
+  await mkdir(otherPath, { recursive: true });
+  await writeFile(`${otherPath}/${other}`, content);
+  console.log(`${c.CYAN}other ${c.GRAY}»${c.RESET} Downloaded file: ${other}`);
 
   if (all === null) return;
-  const allPath = `${__dirname}/src/all`;
+  const allPath = `./src/all`;
   await mkdir(allPath, { recursive: true });
   await writeFile(`${allPath}/${all}`, content);
-  console.log(`[${c.CYAN}other${c.RESET}] Downloaded file: ${all}`);
+  console.log(`${c.CYAN}all   ${c.GRAY}»${c.RESET} Downloaded file: ${all}`);
 }
 
-const all = await getNestedFiles("./dist");
+const allDist = await getNestedFiles("./dist");
 
-for (const { file, name } of files) {
+const queue = new PQueue({ concurrency });
+
+const promises = otherFiles.map(({ file: all, name: other }) => async () => {
   let already = false;
 
-  if (all.some((f) => f.includes(file))) {
-    console.log(`[ ${c.CYAN}other${c.RESET} ] File already exists: ${file}`);
+  if (allDist.some((f) => f.includes(all))) {
+    console.log(`${c.CYAN}all   ${c.GRAY}»${c.RESET} File already exists: ${all}`);
     already = true;
   }
 
-  const res = await fetch(`https://canary.discord.com/assets/${file}`).then((r) => r.text());
+  const res = await fetch(`https://canary.discord.com/assets/${all}`).then((r) => r.text());
 
-  await createFile(name, already ? null : file, res);
-}
+  await createFile(other, already ? null : all, res);
+
+  const otherPath = `./src/other/${other}`;
+  await babelFull(otherPath);
+  await prettier(`dist${otherPath.substring("src".length)}`);
+  await prettier(otherPath);
+
+  if (!already) {
+    const allPath = `./src/all/${all}`;
+    await babelFull(allPath);
+    await prettier(`dist${allPath.substring("src".length)}`);
+    await prettier(allPath);
+  }
+});
+
+await queue.addAll(promises);
+
+console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
+
+const filesDistOther = await getNestedFiles("./src/other");
+const filesDistAll = await getNestedFiles("./src/all");
+
+await Promise.all([transpileQueue(filesDistOther), transpileQueue(filesDistAll)]);
+
+console.timeEnd();

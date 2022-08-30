@@ -1,8 +1,12 @@
 // @ts-check
 import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
+import PQueue from "p-queue";
 import { fileURLToPath } from "url";
 import { colors as c } from "./dev/colors.js";
+import { cmd } from "./dev/command_line_utils.js";
+
+export const concurrency = 14;
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
@@ -38,11 +42,15 @@ export async function downloadInline(root) {
     .filter((script) => script.innerHTML)
     .map((script) => script.innerHTML);
 
-  for (const script of scripts) {
+  const queue = new PQueue({ concurrency });
+
+  const promises = scripts.map((script) => () => {
     const name = `inline-${scripts.indexOf(script)}.js`;
 
-    await createFile(name, name, script);
-  }
+    return createFile(name, name, script);
+  });
+
+  await queue.addAll(promises);
 }
 
 /**
@@ -65,14 +73,18 @@ export const folder = `${year}/${month}-${day}_${hour}:${minute}`;
  * @param {string[]} urls
  */
 export async function download(urls) {
-  for (const urlEnding of urls) {
-    const res = await fetch(`https://canary.discord.com${urlEnding}`).then((r) => r.text());
+  const queue = new PQueue({ concurrency });
 
-    const archive = urlEnding.substring("/assets/".length);
-    const current = `current-${urls.indexOf(urlEnding)}.js`;
+  const promises = urls.map((url) => async () => {
+    const res = await fetch(`https://canary.discord.com${url}`).then((r) => r.text());
+
+    const archive = url.substring("/assets/".length);
+    const current = `current-${urls.indexOf(url)}.js`;
 
     await createFile(archive, current, res);
-  }
+  });
+
+  await queue.addAll(promises);
 }
 
 /**
@@ -84,10 +96,57 @@ export async function createFile(archiveName, currentName, content) {
   const archivePath = `${__dirname}/src/${folder}`;
   await mkdir(archivePath, { recursive: true });
   await writeFile(`${archivePath}/${archiveName}`, content);
-  console.log(`[${c.CYAN}archive${c.RESET}] Downloaded file: ${archiveName}`);
+  console.log(`${c.CYAN}archive ${c.GRAY}»${c.RESET} Downloaded file: ${archiveName}`);
 
   const currentPath = `${__dirname}/src/current`;
   await mkdir(currentPath, { recursive: true });
   await writeFile(`${currentPath}/${currentName}`, content);
-  console.log(`[${c.BRIGHT_CYAN}current${c.RESET}] Downloaded file: ${currentName}`);
+  console.log(`${c.BRIGHT_CYAN}current ${c.GRAY}»${c.RESET} Downloaded file: ${currentName}`);
+}
+
+/**
+ * @param {string[]} files
+ */
+export async function transpileQueue(files) {
+  const queue = new PQueue({ concurrency });
+
+  const promises = files.map((path) => async () => {
+    await babel(path, `dist${path.substring("src".length, path.lastIndexOf("/"))}`);
+    await prettier(`dist${path.substring("src".length)}`);
+  });
+
+  await queue.addAll(promises);
+}
+
+/**
+ * @param {string} $in
+ * @param {string} out
+ */
+export async function babel($in, out) {
+  return cmd(`${c.CYAN}babel    ${c.GRAY}»${c.RESET}`, "node_modules/.bin/babel", [$in, "--out-dir", out]);
+}
+
+/**
+ * @param {string} $in
+ */
+export async function babelFull($in) {
+  return babel($in, `dist${$in.substring("src".length, $in.lastIndexOf("/"))}`);
+}
+
+/**
+ * @param {string} path
+ */
+export async function prettier(path) {
+  return cmd(`${c.BRIGHT_BLUE}prettier ${c.GRAY}»${c.RESET}`, "node_modules/.bin/prettier", [path, "--write"]);
+}
+
+/**
+ * @param {string[]} files
+ */
+export async function prettierAll(files) {
+  const queue = new PQueue({ concurrency });
+
+  const promises = files.map((file) => () => prettier(file));
+
+  await queue.addAll(promises);
 }
