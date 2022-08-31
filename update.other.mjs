@@ -51,13 +51,13 @@ async function createFile(other, all, content) {
   const otherPath = `./src/other`;
   await mkdir(otherPath, { recursive: true });
   await writeFile(`${otherPath}/${other}`, content);
-  console.log(`${c.CYAN}other ${c.GRAY}»${c.RESET} Downloaded file: ${other}`);
+  console.log(`${c.CYAN}other    ${c.GRAY}»${c.RESET} Downloaded file: ${other}`);
 
   if (all === null) return;
   const allPath = `./src/all`;
   await mkdir(allPath, { recursive: true });
   await writeFile(`${allPath}/${all}`, content);
-  console.log(`${c.CYAN}all   ${c.GRAY}»${c.RESET} Downloaded file: ${all}`);
+  console.log(`${c.CYAN}all      ${c.GRAY}»${c.RESET} Downloaded file: ${all}`);
 }
 
 const allDist = await getNestedFiles("./dist/all");
@@ -68,7 +68,7 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
   let already = false;
 
   if (allDist.some((f) => f.includes(all))) {
-    console.log(`${c.CYAN}all   ${c.GRAY}»${c.RESET} File already exists: ${all}`);
+    console.log(`${c.CYAN}all      ${c.GRAY}»${c.RESET} File already exists: ${all}`);
     already = true;
   }
 
@@ -76,15 +76,15 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
 
   await createFile(other, already ? null : all, res);
 
-  const otherPath = `src/other/${other}`;
+  const otherPath = `./src/other/${other}`;
   await babelFull(otherPath);
-  await prettier(`dist${otherPath.substring("src".length)}`);
+  await prettier(`./dist${otherPath.substring("./src".length)}`);
   await prettier(otherPath);
 
   if (!already) {
-    const allPath = `src/all/${all}`;
+    const allPath = `./src/all/${all}`;
     await babelFull(allPath);
-    await prettier(`dist${allPath.substring("src".length)}`);
+    await prettier(`./dist${allPath.substring("./src".length)}`);
     await prettier(allPath);
   }
 });
