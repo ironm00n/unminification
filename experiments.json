@@ -272,9 +272,10 @@
       "Treatment 6: Enable paysafecard",
       "Treatment 7: Regional Payment Method for Philippines",
       "Treatment 8: Regional Payment Method for Malaysia",
-      "Treatment 9: Regional Payment Method for Vietnam"
+      "Treatment 9: Regional Payment Method for Vietnam",
+      "Treatment 11: Regional Payment Method for South Korea"
     ],
-    "buckets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    "buckets": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
   },
   {
     "id": "2022-03_text_in_voice",
@@ -586,6 +587,17 @@
     "buckets": [0, 1]
   },
   {
+    "id": "2022-08_consoles_connect_request_nonce",
+    "type": "user",
+    "title": "Fast Xbox voice transfer cancelation",
+    "description": [
+      "Control",
+      "Treatment 1: Use connection request nonce",
+      "Treatment 2: Trigger immediate nonce cancel for all transfers"
+    ],
+    "buckets": [0, 1, 2]
+  },
+  {
     "id": "2022-08_back_to_school",
     "type": "user",
     "title": "Back to School Event",
@@ -699,13 +711,6 @@
     "type": "user",
     "title": "One Time Payment Extension",
     "description": ["Control", "Treatment 1: Enable One Time Payment Extension"],
-    "buckets": [0, 1]
-  },
-  {
-    "id": "2022-07_premium_trial_offer_tab_badge_tooltip",
-    "type": "user",
-    "title": "Nitro Trial Offer Tab Badge Tooltip",
-    "description": ["Control", "Treatment 1: Enables explanatory tooltip on trial offer tab badge"],
     "buckets": [0, 1]
   },
   {
@@ -1017,9 +1022,10 @@
     "description": [
       "Control",
       "Treatment 1: Voice Channel Effects Enabled",
-      "Treatment 2: Voice Channel Effects Enabled w/Nitro Upsell"
+      "Treatment 2: Voice Channel Effects Enabled w/Nitro Upsell",
+      "Treatment 3: Voice Channel Effects Enabled Min/Max"
     ],
-    "buckets": [0, 1, 2]
+    "buckets": [0, 1, 2, 3]
   },
   {
     "id": "2022-03_guild_community_info",
@@ -1234,6 +1240,13 @@
     "type": "user",
     "title": "Show Bot Data Access data in desktop user (bot) profile modal",
     "description": ["Control", "Treatment 1: Show Bot Data Access Tab"],
+    "buckets": [0, 1]
+  },
+  {
+    "id": "2022-05_vanity_url_target",
+    "type": "guild",
+    "title": "Vanity URL Targeting",
+    "description": ["Control", "Treatment 1: Enabled"],
     "buckets": [0, 1]
   }
 ]

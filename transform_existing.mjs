@@ -3,7 +3,7 @@ import { colors as c } from "./dev/colors.js";
 import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
 import { transpileQueue } from "./update.utils.mjs";
 
-console.time();
+console.time("transform_existing");
 
 console.log(`${c.BRIGHT_MAGENTA} Removing old dist folder...${c.RESET}`);
 await cmd(``, "yarn", ["rimraf", "dist"]);
@@ -14,6 +14,6 @@ const files = (await getNestedFiles("./src"))
   .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
   .sort((a, b) => (a.includes("current") ? -1 : 1));
 
-transpileQueue(files);
+await transpileQueue(files);
 
-console.timeEnd();
+console.timeEnd("transform_existing");

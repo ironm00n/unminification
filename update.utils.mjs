@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import { colors as c } from "./dev/colors.js";
 import { cmd } from "./dev/command_line_utils.js";
 
-export const concurrency = 14;
+export const concurrency = 10;
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
 

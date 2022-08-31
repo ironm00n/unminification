@@ -3,7 +3,7 @@ import { colors as c } from "./dev/colors.js";
 import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
 import { download, downloadInline, folder, getDiscord, getUrls, prettierAll, transpileQueue } from "./update.utils.mjs";
 
-console.time();
+console.time("update_normal");
 
 console.log(`${c.BRIGHT_MAGENTA} Removing old current directory...${c.RESET}`);
 
@@ -31,4 +31,4 @@ const archiveSrcPrettier = prettierAll(srcArchivePaths);
 
 await Promise.all([currentBabel, currentSrcPrettier, archiveSrcPrettier]);
 
-console.timeEnd();
+console.timeEnd("update_normal");

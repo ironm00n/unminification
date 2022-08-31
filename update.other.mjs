@@ -1,6 +1,6 @@
 // @ts-check
 
-console.time();
+console.time("update_other");
 
 import { mkdir, readFile, writeFile } from "fs/promises";
 import PQueue from "p-queue";
@@ -60,7 +60,7 @@ async function createFile(other, all, content) {
   console.log(`${c.CYAN}all   ${c.GRAY}»${c.RESET} Downloaded file: ${all}`);
 }
 
-const allDist = await getNestedFiles("./dist");
+const allDist = await getNestedFiles("./dist/all");
 
 const queue = new PQueue({ concurrency });
 
@@ -76,13 +76,13 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
 
   await createFile(other, already ? null : all, res);
 
-  const otherPath = `./src/other/${other}`;
+  const otherPath = `src/other/${other}`;
   await babelFull(otherPath);
   await prettier(`dist${otherPath.substring("src".length)}`);
   await prettier(otherPath);
 
   if (!already) {
-    const allPath = `./src/all/${all}`;
+    const allPath = `src/all/${all}`;
     await babelFull(allPath);
     await prettier(`dist${allPath.substring("src".length)}`);
     await prettier(allPath);
@@ -98,4 +98,4 @@ const filesDistAll = await getNestedFiles("./src/all");
 
 await Promise.all([transpileQueue(filesDistOther), transpileQueue(filesDistAll)]);
 
-console.timeEnd();
+console.timeEnd("update_other");
