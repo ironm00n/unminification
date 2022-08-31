@@ -22,7 +22,7 @@ await downloadInline(discord);
 
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting new files...${c.RESET}`);
 
-const srcCurrentPath = await getNestedFiles("./src/current");
+const srcCurrentPath = await getNestedFiles("src/current");
 const srcArchivePaths = await getNestedFiles(`src/${folder}`);
 
 const currentBabel = transpileQueue(srcCurrentPath);

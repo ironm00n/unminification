@@ -2,13 +2,10 @@
 import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
 import PQueue from "p-queue";
-import { fileURLToPath } from "url";
 import { colors as c } from "./dev/colors.js";
 import { cmd } from "./dev/command_line_utils.js";
 
 export const concurrency = 10;
-
-const __dirname = fileURLToPath(new URL(".", import.meta.url));
 
 export async function getDiscord() {
   const page = await fetch("https://canary.discord.com/app").then((res) => res.text());
@@ -93,12 +90,12 @@ export async function download(urls) {
  * @param {string} content
  */
 export async function createFile(archiveName, currentName, content) {
-  const archivePath = `${__dirname}/src/${folder}`;
+  const archivePath = `src/${folder}`;
   await mkdir(archivePath, { recursive: true });
   await writeFile(`${archivePath}/${archiveName}`, content);
   console.log(`${c.CYAN}archive ${c.GRAY}»${c.RESET} Downloaded file: ${archiveName}`);
 
-  const currentPath = `${__dirname}/src/current`;
+  const currentPath = `src/current`;
   await mkdir(currentPath, { recursive: true });
   await writeFile(`${currentPath}/${currentName}`, content);
   console.log(`${c.BRIGHT_CYAN}current ${c.GRAY}»${c.RESET} Downloaded file: ${currentName}`);

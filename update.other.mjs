@@ -48,13 +48,13 @@ for (const line of zero) {
  * @param {string} content
  */
 async function createFile(other, all, content) {
-  const otherPath = `./src/other`;
+  const otherPath = `src/other`;
   await mkdir(otherPath, { recursive: true });
   await writeFile(`${otherPath}/${other}`, content);
   console.log(`${c.CYAN}other    ${c.GRAY}»${c.RESET} Downloaded file: ${other}`);
 
   if (all === null) return;
-  const allPath = `./src/all`;
+  const allPath = `src/all`;
   await mkdir(allPath, { recursive: true });
   await writeFile(`${allPath}/${all}`, content);
   console.log(`${c.CYAN}all      ${c.GRAY}»${c.RESET} Downloaded file: ${all}`);
@@ -76,25 +76,25 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
 
   await createFile(other, already ? null : all, res);
 
-  const otherPath = `./src/other/${other}`;
+  const otherPath = `src/other/${other}`;
   await babelFull(otherPath);
-  await prettier(`./dist${otherPath.substring("./src".length)}`);
+  await prettier(`dist${otherPath.substring("src".length)}`);
   await prettier(otherPath);
 
-  if (!already) {
-    const allPath = `./src/all/${all}`;
-    await babelFull(allPath);
-    await prettier(`./dist${allPath.substring("./src".length)}`);
-    await prettier(allPath);
-  }
+  /* if (!already) { */
+  const allPath = `src/all/${all}`;
+  await babelFull(allPath);
+  await prettier(`dist${allPath.substring("src".length)}`);
+  await prettier(allPath);
+  /* } */
 });
 
 await queue.addAll(promises);
 
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
 
-const filesDistOther = await getNestedFiles("./src/other");
-const filesDistAll = await getNestedFiles("./src/all");
+const filesDistOther = await getNestedFiles("src/other");
+const filesDistAll = await getNestedFiles("src/all");
 
 await Promise.all([transpileQueue(filesDistOther), transpileQueue(filesDistAll)]);
 
