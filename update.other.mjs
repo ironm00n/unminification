@@ -81,12 +81,12 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
   await prettier(`dist${otherPath.substring("src".length)}`);
   await prettier(otherPath);
 
-  /* if (!already) { */
-  const allPath = `src/all/${all}`;
-  await babelFull(allPath);
-  await prettier(`dist${allPath.substring("src".length)}`);
-  await prettier(allPath);
-  /* } */
+  if (!already) {
+    const allPath = `src/all/${all}`;
+    await babelFull(allPath);
+    await prettier(`dist${allPath.substring("src".length)}`);
+    await prettier(allPath);
+  }
 });
 
 await queue.addAll(promises);

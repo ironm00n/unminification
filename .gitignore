@@ -9,3 +9,12 @@ node_modules
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+.swc
+
+/target
+^target/
+target
+
+swc_dev/test
+swc_dev/test-out

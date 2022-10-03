@@ -177,7 +177,7 @@ exports.default = function myCustomPlugin() {
             if (!t.isNumericLiteral(module)) continue;
 
             const moduleMap = {
-              723360: "MessageTypesConstants",
+              /* 723360: "MessageTypesConstants",
               636602: "DispatcherInstance",
               770348: "Constants",
               854641: "LanguageThingy",
@@ -223,7 +223,10 @@ exports.default = function myCustomPlugin() {
               294184: "__spread",
               956117: "ButtonUtils",
               60022: "Sentry",
-              644263: "ChannelStoreInstance",
+              644263: "ChannelStoreInstance", */
+              667294: "React",
+              959797: "Language",
+              791462: "Constants",
             };
 
             const newName = module.value in moduleMap ? moduleMap[module.value] : declaration.id.name;
