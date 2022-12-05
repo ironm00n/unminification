@@ -7,7 +7,7 @@ use swc_core::{
 	common::DUMMY_SP,
 	ecma::{
 		ast::*,
-		atoms::js_word,
+		atoms::{js_word, JsWord},
 		transforms::base::hygiene::rename,
 		transforms::testing::test,
 		visit::{as_folder, FoldWith, VisitMut, VisitMutWith},
@@ -94,8 +94,8 @@ impl TransformVisitor {
 										}
 									}
 									if arrow_fn.params.len() > 1 {
-										if let Some(exports_ident) = arrow_fn.params[1].as_mut_ident() {
-											rename_map.insert(exports_ident.id.to_id(), "exports".into());
+										if let Pat::Ident(exports_ident) = &arrow_fn.params[1] {
+											rename_map.insert(exports_ident.id.to_id(), JsWord::from("exports"));
 										};
 									}
 									if arrow_fn.params.len() > 2 {
@@ -124,30 +124,35 @@ impl VisitMut for TransformVisitor {
 	/// !0     -> true  <br/>
 	/// !1     -> false <br/>
 	/// void 0 -> undefined
+	#[allow(unused_mut)]
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
 		e.visit_mut_children_with(self);
 
 		match e {
-			Expr::Unary(unary) => {
-				if let Some(Lit::Num(num_lit)) = unary.arg.as_lit() {
-					match unary.op {
-						op!("!") => {
-							if num_lit.value == 0.0 || num_lit.value == 1.0 {
-								*e = Expr::Lit(Lit::Bool(Bool {
-									span: num_lit.span,
-									value: if num_lit.value == 0.0 { true } else { false },
-								}));
-							}
-						}
-						op!("void") => {
-							if num_lit.value == 0.0 {
-								*e = Expr::Ident(Ident::new("undefined".into(), unary.span.into()));
-							}
-						}
-						_ => {}
+			Expr::Unary(
+				UnaryExpr {
+					arg: box Expr::Lit(Lit::Num(num_lit)),
+					op,
+					mut span,
+				},
+				..,
+			) => match op {
+				op!("!") => {
+					if num_lit.value == 0.0 || num_lit.value == 1.0 {
+						*e = Expr::Lit(Lit::Bool(Bool {
+							span: num_lit.span,
+							value: if num_lit.value == 0.0 { true } else { false },
+						}));
 					}
 				}
-			}
+				op!("void") => {
+					if num_lit.value == 0.0 {
+						*e = Expr::Ident(Ident::new(js_word!("undefined"), span.into()));
+					}
+				}
+				_ => {}
+			},
+			// infinity
 			Expr::Bin(binary) => match binary.op {
 				op!("/") => {
 					let mut negative = false;
