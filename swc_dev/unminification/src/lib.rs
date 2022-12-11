@@ -251,7 +251,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 				}))),
 				right: box Expr::Ident(ref assigned @ Ident { .. }),
 				..
-			}) if self.ids.len() > 2 && sym_exports.to_string() == self.ids[2].0.to_string() && assigned.sym != js_word!("undefined") => {
+			}) if self.ids.len() > 1 && sym_exports.to_string() == self.ids[1].0.to_string() && assigned.sym != js_word!("undefined") => {
 				add_to_rename!("export", assigned, sym_prop_name);
 			}
 			// `a.displayName = "SuperCoolComponent"` -> `SuperCoolComponent.displayName = "SuperCoolComponent"`
@@ -386,4 +386,42 @@ test!(
 			}
 		}
 	]);"#
+);
+
+test!(
+	Default::default(),
+	|_| as_folder(TransformVisitor),
+	renaming_in_module,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+		1: (e, t, n) => {
+			var a = n(123);
+			t.SuperCoolExport = a;
+
+			function b() {}
+			b.displayName = "SuperCoolComponent";
+
+			var c = { key: "value" };
+			var d = c.key;
+
+			var f;
+			var g = { key2: "value2" };
+			f = g.key2;
+		}
+	}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+		1: (module, exports, require) => {
+			var SuperCoolExport = require(123);
+			exports.SuperCoolExport = SuperCoolExport;
+
+			function SuperCoolComponent() {}
+			SuperCoolComponent.displayName = "SuperCoolComponent";
+
+			var c = { key: "value" };
+			var key = c.key;
+
+			var key2;
+			var g = { key2: "value2" };
+			key2 = g.key2;
+		}
+	}]);"#
 );
