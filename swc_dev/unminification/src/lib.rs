@@ -2,9 +2,8 @@
 
 // TODO: replace nested if let statements with chained if let statements once they become stable
 
-use std::collections::HashMap;
 use swc_core::{
-	common::DUMMY_SP,
+	common::{collections::AHashMap, DUMMY_SP},
 	ecma::{
 		ast::*,
 		atoms::{js_word, JsWord},
@@ -15,6 +14,10 @@ use swc_core::{
 	plugin::{plugin_transform, proxies::TransformPluginProgramMetadata},
 };
 
+const ARG_0: &str = "module";
+const ARG_1: &str = "exports";
+const ARG_2: &str = "require";
+
 pub struct TransformVisitor;
 
 impl TransformVisitor {
@@ -22,51 +25,43 @@ impl TransformVisitor {
 	fn rename_module_params(&mut self, e: &mut ModuleItem) {
 		match e {
 			ModuleItem::Stmt(Stmt::Expr(ExprStmt {
-				expr:
-					box Expr::Call(
-						CallExpr {
-							callee:
-								Callee::Expr(box Expr::Member(MemberExpr {
-									obj:
-										box Expr::Paren(ParenExpr {
-											expr:
-												box Expr::Assign(AssignExpr {
-													op: op!("="),
-													left:
-														PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-															obj: box Expr::This(_),
-															prop: MemberProp::Ident(Ident { sym: ref sym1, .. }),
-															..
-														}))),
-													right:
-														box Expr::Bin(BinExpr {
-															op: op!("||"),
-															left:
-																box Expr::Member(MemberExpr {
-																	obj: box Expr::This(_),
-																	prop: MemberProp::Ident(Ident { sym: ref sym2, .. }),
-																	..
-																}),
-															right: box Expr::Array(ArrayLit { .. }),
-															..
-														}),
-													..
-												}),
+				expr: box Expr::Call(
+					CallExpr {
+						callee: Callee::Expr(box Expr::Member(MemberExpr {
+							obj: box Expr::Paren(ParenExpr {
+								expr: box Expr::Assign(AssignExpr {
+									op: op!("="),
+									left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+										obj: box Expr::This(_),
+										prop: MemberProp::Ident(Ident { sym: ref sym1, .. }),
+										..
+									}))),
+									right: box Expr::Bin(BinExpr {
+										op: op!("||"),
+										left: box Expr::Member(MemberExpr {
+											obj: box Expr::This(_),
+											prop: MemberProp::Ident(Ident { sym: ref sym2, .. }),
 											..
 										}),
-									prop: MemberProp::Ident(Ident { sym: ref sym3, .. }),
+										right: box Expr::Array(_),
+										..
+									}),
 									..
-								})),
-							ref mut args,
+								}),
+								..
+							}),
+							prop: MemberProp::Ident(Ident { sym: ref sym3, .. }),
 							..
-						},
-						..,
-					),
+						})),
+						ref mut args,
+						..
+					},
+					..,
+				),
 				..
 			})) if sym1.to_string() == "webpackChunkdiscord_app" && sym2.to_string() == "webpackChunkdiscord_app" && sym3.to_string() == "push" => {
-				let len = args.len();
-				if len != 1 {
-					println!("Too many arguments, received {} but only expected 1", len);
+				if args.len() != 1 {
+					println!("Too many arguments, received {} but only expected 1", args.len());
 					return;
 				}
 
@@ -78,34 +73,62 @@ impl TransformVisitor {
 					}
 
 					match arg_arr.elems.as_mut_slice() {
-						[Some(ExprOrSpread { expr: box Expr::Array(_), .. }), Some(ExprOrSpread { expr: box Expr::Object(obj), .. })] => {
+						[Some(ExprOrSpread { expr: box Expr::Array(_), .. }), Some(ExprOrSpread { expr: box Expr::Object(obj), .. }), ..] => {
 							for prop in &mut obj.props {
 								if let PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 									key: PropName::Num(_),
-									value: box Expr::Arrow(arrow_fn),
+									value: box fn_expr @ (Expr::Arrow(_) | Expr::Fn(_)),
 									..
 								})) = prop
 								{
-									let mut rename_map = HashMap::default();
+									let mut map = TransformWebpackVisitor {
+										rename: &mut AHashMap::default(),
+										ids: &mut vec![],
+									};
 
-									if arrow_fn.params.len() > 0 {
-										if let Some(module_ident) = arrow_fn.params[0].as_mut_ident() {
-											rename_map.insert(module_ident.id.to_id(), js_word!("module"));
+									match fn_expr {
+										Expr::Arrow(arrow @ ArrowExpr { params: _, .. }) => {
+											for param in &arrow.params {
+												if let Pat::Ident(BindingIdent { id, .. }) = param {
+													map.ids.push(id.to_id());
+												}
+											}
+
+											// visit all the children in each model to rename the variables
+											arrow.body.visit_mut_children_with(&mut map);
 										}
+										Expr::Fn(FnExpr {
+											function: box function @ Function { params: _, .. },
+											..
+										}) => {
+											for param in &function.params {
+												if let Param {
+													pat: Pat::Ident(BindingIdent { id, .. }),
+													..
+												} = param
+												{
+													map.ids.push(id.to_id());
+												}
+											}
+
+											// visit all the children in each model to rename the variables
+											function.body.visit_mut_children_with(&mut map);
+										}
+										_ => return,
+									};
+
+									if map.ids.len() > 0 {
+										map.rename.insert(map.ids[0].to_owned(), JsWord::from(ARG_0));
 									}
-									if arrow_fn.params.len() > 1 {
-										if let Pat::Ident(exports_ident) = &arrow_fn.params[1] {
-											rename_map.insert(exports_ident.id.to_id(), JsWord::from("exports"));
-										};
+									if map.ids.len() > 1 {
+										map.rename.insert(map.ids[1].to_owned(), JsWord::from(ARG_1));
 									}
-									if arrow_fn.params.len() > 2 {
-										if let Some(require_ident) = arrow_fn.params[2].as_mut_ident() {
-											rename_map.insert(require_ident.id.to_id(), js_word!("require"));
-										};
+									if map.ids.len() > 2 {
+										map.rename.insert(map.ids[2].to_owned(), JsWord::from(ARG_2));
 									}
 
-									if arrow_fn.params.len() > 0 {
-										arrow_fn.visit_mut_children_with(&mut rename(&rename_map));
+									if map.ids.len() > 0 {
+										fn_expr.visit_mut_children_with(&mut rename(&map.rename));
 									}
 								}
 							}
@@ -124,79 +147,159 @@ impl VisitMut for TransformVisitor {
 	/// !0     -> true  <br/>
 	/// !1     -> false <br/>
 	/// void 0 -> undefined
-	#[allow(unused_mut)]
+	#[allow(illegal_floating_point_literal_pattern)]
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
-		e.visit_mut_children_with(self);
-
 		match e {
-			Expr::Unary(
-				UnaryExpr {
-					arg: box Expr::Lit(Lit::Num(num_lit)),
-					op,
-					mut span,
-				},
-				..,
-			) => match op {
-				op!("!") => {
-					if num_lit.value == 0.0 || num_lit.value == 1.0 {
-						*e = Expr::Lit(Lit::Bool(Bool {
-							span: num_lit.span,
-							value: if num_lit.value == 0.0 { true } else { false },
-						}));
-					}
-				}
-				op!("void") => {
-					if num_lit.value == 0.0 {
-						*e = Expr::Ident(Ident::new(js_word!("undefined"), span.into()));
-					}
-				}
-				_ => {}
-			},
-			// infinity
-			Expr::Bin(binary) => match binary.op {
-				op!("/") => {
-					let mut negative = false;
+			// `!0` or `!1` -> `true` or `false`
+			Expr::Unary(UnaryExpr {
+				op: op!("!"),
+				arg: box Expr::Lit(Lit::Num(ref num_lit @ Number { value: 0.0 | 1.0, .. })),
+				..
+			}) => {
+				*e = Expr::Lit(Lit::Bool(Bool {
+					span: DUMMY_SP,
+					value: num_lit.value == 0.0,
+				}));
+			}
+			// `void 0` -> `undefined`
+			Expr::Unary(UnaryExpr {
+				op: op!("void"),
+				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+				..
+			}) => {
+				*e = Expr::Ident(Ident::new(js_word!("undefined"), DUMMY_SP));
+			}
+			// `1/0` or `-1/0` -> `Infinity` or `-Infinity`
+			Expr::Bin(binary @ BinExpr { op: op!("/"), .. }) => {
+				let mut negative = false;
 
-					let num_left = match &*binary.left {
-						Expr::Lit(Lit::Num(num_lit)) => num_lit,
-						Expr::Unary(UnaryExpr {
+				let num_left = match &*binary.left {
+					Expr::Lit(Lit::Num(num_lit)) => num_lit,
+					Expr::Unary(UnaryExpr {
+						op: op!(unary, "-"),
+						arg: box Expr::Lit(Lit::Num(num_lit)),
+						..
+					}) => {
+						negative = true;
+						num_lit
+					}
+					_ => return,
+				};
+
+				let num_right = match binary.right.as_lit() {
+					Some(Lit::Num(num_lit)) => num_lit,
+					_ => return,
+				};
+
+				if num_left.value == 1.0 && num_right.value == 0.0 {
+					let infinity = Expr::Ident(Ident::new(js_word!("Infinity"), DUMMY_SP));
+
+					if negative {
+						*e = Expr::Unary(UnaryExpr {
+							span: DUMMY_SP,
 							op: op!(unary, "-"),
-							arg: box Expr::Lit(Lit::Num(num_lit)),
-							..
-						}) => {
-							negative = true;
-							num_lit
-						}
-						_ => return,
-					};
-					let num_right = match binary.right.as_lit() {
-						Some(Lit::Num(num_lit)) => num_lit,
-						_ => return,
-					};
-
-					if num_left.value == 1.0 && num_right.value == 0.0 {
-						if negative {
-							*e = Expr::Unary(UnaryExpr {
-								span: DUMMY_SP,
-								op: op!(unary, "-"),
-								arg: Box::new(Expr::Ident(Ident::new(js_word!("Infinity"), DUMMY_SP))),
-							})
-						} else {
-							*e = Expr::Ident(Ident::new(js_word!("Infinity"), DUMMY_SP));
-						}
+							arg: Box::new(infinity),
+						})
+					} else {
+						*e = infinity;
 					}
 				}
-				_ => {}
-			},
-			Expr::Assign(_assign @ AssignExpr { op: op!("="), .. }) => {}
-			_ => return,
+			}
+			_ => {}
 		};
+
+		e.visit_mut_children_with(self);
 	}
 
 	fn visit_mut_module_item(&mut self, e: &mut ModuleItem) {
 		e.visit_mut_children_with(self);
 
 		self.rename_module_params(e);
+	}
+}
+
+pub struct TransformWebpackVisitor<'a, 'b> {
+	pub rename: &'a mut AHashMap<Id, JsWord>,
+	pub ids: &'b mut Vec<Id>,
+}
+
+macro_rules! add_to_rename_self {
+	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident) => {
+		println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
+		$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
+	};
+}
+
+impl VisitMut for TransformWebpackVisitor<'_, '_> {
+	fn visit_mut_expr(&mut self, e: &mut Expr) {
+		e.visit_mut_children_with(self);
+
+		macro_rules! add_to_rename {
+			($thing:literal, $to_rename:ident, $new_name:ident) => {
+				add_to_rename_self!(self, $thing, $to_rename, $new_name);
+			};
+		}
+
+		match e {
+			// `exports.SuperCoolExport = a` -> `exports.SuperCoolExport = SuperCoolExport`
+			Expr::Assign(AssignExpr {
+				op: op!("="),
+				left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+					obj: box Expr::Ident(Ident { sym: ref sym_exports, .. }),
+					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
+					..
+				}))),
+				right: box Expr::Ident(ref assigned @ Ident { .. }),
+				..
+			}) if self.ids.len() > 2 && sym_exports.to_string() == self.ids[2].0.to_string() && assigned.sym != js_word!("undefined") => {
+				add_to_rename!("export", assigned, sym_prop_name);
+			}
+			// `a.displayName = "SuperCoolComponent"` -> `SuperCoolComponent.displayName = "SuperCoolComponent"`
+			Expr::Assign(AssignExpr {
+				op: op!("="),
+				left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+					obj: box Expr::Ident(ref component @ Ident { .. }),
+					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
+					..
+				}))),
+				right: box Expr::Lit(Lit::Str(Str { value: ref display_name, .. })),
+				..
+			}) if sym_prop_name.to_string() == "displayName" && !display_name.to_string().contains(' ') && !display_name.to_string().contains('.') => {
+				add_to_rename!("component", component, display_name);
+			}
+			// `t = a.key` -> `key = a.key`
+			Expr::Assign(AssignExpr {
+				op: op!("="),
+				left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: ref destructured, .. })),
+				right: box Expr::Member(MemberExpr {
+					obj: box Expr::Ident(Ident { .. }),
+					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
+					..
+				}),
+				..
+			}) => {
+				add_to_rename!("destructure-assign", destructured, sym_prop_name);
+			}
+			_ => {}
+		}
+	}
+
+	fn visit_mut_var_declarator(&mut self, e: &mut VarDeclarator) {
+		match e {
+			// `var a = b.key` -> `var key = b.key`
+			VarDeclarator {
+				name: Pat::Ident(BindingIdent { id: ref to_rename, .. }),
+				init: Option::Some(box Expr::Member(MemberExpr {
+					obj: box Expr::Ident(Ident { .. }),
+					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
+					..
+				})),
+				..
+			} => {
+				add_to_rename_self!(self, "destructure-var", to_rename, sym_prop_name);
+			}
+			_ => {}
+		}
 	}
 }
 

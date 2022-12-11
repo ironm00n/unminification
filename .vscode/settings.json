@@ -15,5 +15,11 @@
   //   "source.organizeImports": false,
   // },
   "editor.formatOnSave": false,
-  "editor.codeActionsOnSave": null
+  "editor.codeActionsOnSave": null,
+  "github.copilot.enable": {
+    "*": false,
+  },
+  "[javascript]": {
+    "editor.bracketPairColorization.enabled": false,
+  }
 }
