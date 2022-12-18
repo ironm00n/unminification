@@ -314,7 +314,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) || self.set_prototype_of(e) {
+		if self.array_like_to_array(e) || self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) || self.set_prototype_of(e) {
 			return;
 		}
 	}
@@ -474,6 +474,11 @@ test!(
 			}) : t[e] = n;
 			return t;
 		}
+		function o(t, e) {
+			(null == e || e > t.length) && (e = t.length);
+			for (var n = 0, r = new Array(e); n < e; n++) r[n] = t[n];
+			return r;
+		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -500,6 +505,11 @@ test!(
 				writable: true
 			}) : obj[key] = value;
 			return obj;
+		}
+		function _arrayLikeToArray(arr, len) {
+			(null == len || len > arr.length) && (len = arr.length);
+			for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
+			return arr2;
 		}
 	}}]);"#
 );
