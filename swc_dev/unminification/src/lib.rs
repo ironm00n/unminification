@@ -233,6 +233,14 @@ macro_rules! add_to_rename_self {
 	};
 }
 
+#[macro_export]
+/// Matches an expression that can optionally be wrapped in parentheses.
+macro_rules! opt_paren {
+	($match:pat_param) => {
+		box Expr::Paren(ParenExpr { expr: $match, .. }) | $match
+	};
+}
+
 impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
 		e.visit_mut_children_with(self);
@@ -306,10 +314,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self.get_prototype_of(e) {
-			return;
-		}
-		if self.class_call_check(e) {
+		if self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) {
 			return;
 		}
 	}
@@ -439,14 +444,23 @@ test!(
 	|_| as_folder(TransformVisitor),
 	rename_helpers,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
-		function w(z) {
-			w = Object.setPrototypeOf ? Object.getPrototypeOf : function(z) {
-				return z.__proto__ || Object.getPrototypeOf(z);
+		function a(b) {
+			a = Object.setPrototypeOf ? Object.getPrototypeOf : function(c) {
+				return c.__proto__ || Object.getPrototypeOf(c);
 			};
-			return w(z);
+			return a(b);
 		}
-		function c(e, t) {
-			if (!(e instanceof t)) throw new TypeError("Cannot call a class as a function");
+		function d(e, f) {
+			if (!(e instanceof f)) throw new TypeError("Cannot call a class as a function");
+		}
+		function g(h, i, j) {
+			i in h ? Object.defineProperty(h, i, {
+				value: j,
+				enumerable: true,
+				configurable: true,
+				writable: true
+			}) : h[i] = j;
+			return h;
 		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
@@ -458,6 +472,15 @@ test!(
 		}
 		function _classCallCheck(instance, Constructor) {
 			if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+		}
+		function _defineProperty(obj, key, value) {
+			key in obj ? Object.defineProperty(obj, key, {
+				value: value,
+				enumerable: true,
+				configurable: true,
+				writable: true
+			}) : obj[key] = value;
+			return obj;
 		}
 	}}]);"#
 );

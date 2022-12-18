@@ -96,8 +96,8 @@ impl TransformWebpackVisitor<'_, '_> {
 										..
 									}] if inner_ret_arg.to_id() == inner_param.to_id() => {
 										add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME);
-										add_to_rename_self!(self, "_getPrototypeOf-arg0", param, ARG_0);
-										add_to_rename_self!(self, "_getPrototypeOf-inner-arg0", inner_param, INNER_ARG_0);
+										add_to_rename_self!(self, "_getPrototypeOf-param", param, ARG_0);
+										add_to_rename_self!(self, "_getPrototypeOf-inner-param", inner_param, INNER_ARG_0);
 										return true;
 									}
 									_ => false,

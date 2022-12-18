@@ -57,8 +57,8 @@ impl TransformWebpackVisitor<'_, '_> {
 							..
 						}] if value.to_string() == "Cannot call a class as a function" => {
 							add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME);
-							add_to_rename_self!(self, "_getPrototypeOf-arg0", instance_param, PARAM_0);
-							add_to_rename_self!(self, "_getPrototypeOf-arg1", constructor_param, PARAM_1);
+							add_to_rename_self!(self, "_getPrototypeOf-param0", instance_param, PARAM_0);
+							add_to_rename_self!(self, "_getPrototypeOf-param1", constructor_param, PARAM_1);
 							return true;
 						}
 						_ => false,
