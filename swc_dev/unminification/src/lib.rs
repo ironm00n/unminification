@@ -500,62 +500,54 @@ test!(
 	Default::default(),
 	|_| as_folder(TransformVisitor),
 	renaming_in_module,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		1: (e, t, n) => {
-			var a = n(123);
-			t.SuperCoolExport = a;
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {
+		var a = n(123);
+		t.SuperCoolExport = a;
 
-			function b() {}
-			b.displayName = "SuperCoolComponent";
+		function b() {}
+		b.displayName = "SuperCoolComponent";
 
-			var c = { key: "value" };
-			var d = c.key;
+		var c = { key: "value" };
+		var d = c.key;
 
-			var f;
-			var g = { key2: "value2" };
-			f = g.key2;
-		}
-	}]);"#,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		1: (module, exports, require) => {
-			var SuperCoolExport = require(123);
-			exports.SuperCoolExport = SuperCoolExport;
+		var f;
+		var g = { key2: "value2" };
+		f = g.key2;
+	}}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
+		var SuperCoolExport = require(123);
+		exports.SuperCoolExport = SuperCoolExport;
 
-			function SuperCoolComponent() {}
-			SuperCoolComponent.displayName = "SuperCoolComponent";
+		function SuperCoolComponent() {}
+		SuperCoolComponent.displayName = "SuperCoolComponent";
 
-			var c = { key: "value" };
-			var key = c.key;
+		var c = { key: "value" };
+		var key = c.key;
 
-			var key2;
-			var g = { key2: "value2" };
-			key2 = g.key2;
-		}
-	}]);"#
+		var key2;
+		var g = { key2: "value2" };
+		key2 = g.key2;
+	}}]);"#
 );
 
 test!(
 	Default::default(),
 	|_| as_folder(TransformVisitor),
 	rename_helpers,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		1: (e, t, n) => {
-			function w(z) {
-				w = Object.setPrototypeOf ? Object.getPrototypeOf : function(z) {
-					return z.__proto__ || Object.getPrototypeOf(z);
-				};
-				return w(z);
-			}
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {
+		function w(z) {
+			w = Object.setPrototypeOf ? Object.getPrototypeOf : function(z) {
+				return z.__proto__ || Object.getPrototypeOf(z);
+			};
+			return w(z);
 		}
-	}]);"#,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		1: (module, exports, require) => {
-			function _getPrototypeOf(obj) {
-				_getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function(obj) {
-					return obj.__proto__ || Object.getPrototypeOf(obj);
-				};
-				return _getPrototypeOf(obj);
-			}
+	}}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
+		function _getPrototypeOf(obj) {
+			_getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function(obj) {
+				return obj.__proto__ || Object.getPrototypeOf(obj);
+			};
+			return _getPrototypeOf(obj);
 		}
-	}]);"#
+	}}]);"#
 );
