@@ -3,13 +3,13 @@
 // TODO: replace nested if let statements with chained if let statements once they become stable
 
 use swc_core::{
-	common::{collections::AHashMap, DUMMY_SP},
+	common::{chain, collections::AHashMap, Mark, DUMMY_SP},
 	ecma::{
 		ast::*,
 		atoms::{js_word, JsWord},
-		transforms::base::hygiene::rename,
+		transforms::base::{hygiene::rename, resolver},
 		transforms::testing::test,
-		visit::{as_folder, FoldWith, VisitMut, VisitMutWith},
+		visit::{as_folder, Fold, FoldWith, VisitMut, VisitMutWith},
 	},
 	plugin::{plugin_transform, proxies::TransformPluginProgramMetadata},
 };
@@ -314,7 +314,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) {
+		if self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) || self.set_prototype_of(e) {
 			return;
 		}
 	}
@@ -325,9 +325,14 @@ pub fn process_transform(program: Program, _metadata: TransformPluginProgramMeta
 	program.fold_with(&mut as_folder(TransformVisitor))
 }
 
+#[allow(dead_code)]
+fn tr() -> impl Fold {
+	chain!(resolver(Mark::new(), Mark::new(), false), as_folder(TransformVisitor))
+}
+
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	expand_true,
 	r#"!0;"#,   // input
 	r#"true;"#  // output
@@ -335,7 +340,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	expand_false,
 	r#"!1;"#,    // input
 	r#"false;"#  // output
@@ -343,7 +348,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	expand_undefined,
 	r#"void 0;"#,    // input
 	r#"undefined;"#  // output
@@ -351,7 +356,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	expand_infinity,
 	r#"1 / 0; -1 / 0;"#,      // input
 	r#"Infinity; -Infinity"#  // output
@@ -359,7 +364,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	expand_literals,
 	r#"
 	if (!0) {
@@ -381,7 +386,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	module_params,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([
 		[69572],
@@ -407,7 +412,7 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	renaming_in_module,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {
 		var a = n(123);
@@ -441,26 +446,33 @@ test!(
 
 test!(
 	Default::default(),
-	|_| as_folder(TransformVisitor),
+	|_| tr(),
 	rename_helpers,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
-		function a(b) {
-			a = Object.setPrototypeOf ? Object.getPrototypeOf : function(c) {
-				return c.__proto__ || Object.getPrototypeOf(c);
+		function t(e) {
+			t = Object.setPrototypeOf ? Object.getPrototypeOf : function(t) {
+				return t.__proto__ || Object.getPrototypeOf(t);
 			};
-			return a(b);
+			return t(e);
 		}
-		function d(e, f) {
-			if (!(e instanceof f)) throw new TypeError("Cannot call a class as a function");
+		function e(t, n) {
+			e = Object.setPrototypeOf || function(t, e) {
+				t.__proto__ = e;
+				return t;
+			};
+			return e(t, n);
 		}
-		function g(h, i, j) {
-			i in h ? Object.defineProperty(h, i, {
-				value: j,
+		function n(t, e) {
+			if (!(t instanceof e)) throw new TypeError("Cannot call a class as a function");
+		}
+		function r(t, e, n) {
+			e in t ? Object.defineProperty(t, e, {
+				value: n,
 				enumerable: true,
 				configurable: true,
 				writable: true
-			}) : h[i] = j;
-			return h;
+			}) : t[e] = n;
+			return t;
 		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
@@ -469,6 +481,13 @@ test!(
 				return obj.__proto__ || Object.getPrototypeOf(obj);
 			};
 			return _getPrototypeOf(obj);
+		}
+		function _setPrototypeOf(obj, proto) {
+			_setPrototypeOf = Object.setPrototypeOf || function(obj, proto) {
+				obj.__proto__ = proto;
+				return obj;
+			};
+			return _setPrototypeOf(obj, proto);
 		}
 		function _classCallCheck(instance, Constructor) {
 			if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");

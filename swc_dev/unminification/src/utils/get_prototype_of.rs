@@ -6,8 +6,8 @@ use swc_core::ecma::{
 use crate::{add_to_rename_self, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_getPrototypeOf";
-const ARG_0: &str = "obj";
-const INNER_ARG_0: &str = "obj";
+const PARAM_0: &str = "obj";
+const INNER_PARAM_0: &str = "obj";
 
 // function _getPrototypeOf(obj) {
 // 	_getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function(obj) {
@@ -96,8 +96,8 @@ impl TransformWebpackVisitor<'_, '_> {
 										..
 									}] if inner_ret_arg.to_id() == inner_param.to_id() => {
 										add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME);
-										add_to_rename_self!(self, "_getPrototypeOf-param", param, ARG_0);
-										add_to_rename_self!(self, "_getPrototypeOf-inner-param", inner_param, INNER_ARG_0);
+										add_to_rename_self!(self, "_getPrototypeOf-param0", param, PARAM_0);
+										add_to_rename_self!(self, "_getPrototypeOf-inner-param0", inner_param, INNER_PARAM_0);
 										return true;
 									}
 									_ => false,
