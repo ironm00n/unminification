@@ -390,6 +390,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 										add_to_rename_self!(self, "_getPrototypeOf", fn_name, new_fn_name);
 										let new_param_name = "obj";
 										add_to_rename_self!(self, "_getPrototypeOf(obj)", param, new_param_name);
+										add_to_rename_self!(self, "_getPrototypeOf-inner_obj", inner_param, new_param_name);
 									}
 									_ => {}
 								},
