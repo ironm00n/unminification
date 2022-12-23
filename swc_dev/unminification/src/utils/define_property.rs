@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, opt_paren, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, opt_paren, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_defineProperty";
 const PARAM_0: &str = "obj";
@@ -69,28 +69,28 @@ impl TransformWebpackVisitor<'_, '_> {
 					}), Stmt::Return(ReturnStmt {
 						arg: Option::Some(box Expr::Ident(ret)),
 						..
-					})] if test_left.to_id() == key_param.to_id() && test_right.to_id() == obj_param.to_id() && define_prop.sym.to_string() == "defineProperty" && alt_obj.to_id() == obj_param.to_id() && alt_comp_prop.to_id() == key_param.to_id() && alt_right.to_id() == value_param.to_id() && ret.to_id() == obj_param.to_id() => match &mut def_prop_args[..] {
+					})] if ident_eq!(test_left, key_param) && ident_eq!(test_right, obj_param) && ident_eq!(define_prop, "defineProperty") && ident_eq!(alt_obj, obj_param) && ident_eq!(alt_comp_prop, key_param) && ident_eq!(alt_right, value_param) && ident_eq!(ret, obj_param) => match &mut def_prop_args[..] {
 						[ExprOrSpread { expr: box Expr::Ident(def_obj), .. }, ExprOrSpread { expr: box Expr::Ident(def_key), .. }, ExprOrSpread {
 							expr: box Expr::Object(ObjectLit { props: def_obj_props, .. }),
 							..
 						}] if def_obj.to_id() == obj_param.to_id() && def_key.to_id() == key_param.to_id() => match &mut def_obj_props[..] {
 							[PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-								key: PropName::Ident(Ident { sym: value_key, .. }),
+								key: PropName::Ident(value_key),
 								value: box Expr::Ident(value_val),
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-								key: PropName::Ident(Ident { sym: enumerable_key, .. }),
+								key: PropName::Ident(enumerable_key),
 								value: box Expr::Lit(Lit::Bool(Bool { value: true, .. })),
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-								key: PropName::Ident(Ident { sym: configurable_key, .. }),
+								key: PropName::Ident(configurable_key),
 								value: box Expr::Lit(Lit::Bool(Bool { value: true, .. })),
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-								key: PropName::Ident(Ident { sym: writable_key, .. }),
+								key: PropName::Ident(writable_key),
 								value: box Expr::Lit(Lit::Bool(Bool { value: true, .. })),
 								..
-							}))] if value_key.to_string() == "value" && enumerable_key.to_string() == "enumerable" && configurable_key.to_string() == "configurable" && writable_key.to_string() == "writable" && value_val.to_id() == value_param.to_id() => {
+							}))] if ident_eq!(value_key, "value") && ident_eq!(enumerable_key, "enumerable") && ident_eq!(configurable_key, "configurable") && ident_eq!(writable_key, "writable") && ident_eq!(value_val, value_param) => {
 								add_to_rename_self!(self, "_defineProperty", fn_name, FN_NAME);
 								add_to_rename_self!(self, "_defineProperty-param0", obj_param, PARAM_0);
 								add_to_rename_self!(self, "_defineProperty-param1", key_param, PARAM_1);

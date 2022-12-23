@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_classCallCheck";
 const PARAM_0: &str = "instance";
@@ -51,7 +51,7 @@ impl TransformWebpackVisitor<'_, '_> {
 							..
 						}),
 						..
-					})] if left.to_id() == instance_param.to_id() && right.to_id() == constructor_param.to_id() => match &mut args[..] {
+					})] if ident_eq!(left, instance_param) && ident_eq!(right, constructor_param) => match &mut args[..] {
 						[ExprOrSpread {
 							expr: box Expr::Lit(Lit::Str(Str { value, .. })),
 							..

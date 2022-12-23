@@ -61,7 +61,7 @@ impl TransformVisitor {
 					..,
 				),
 				..
-			})) if sym1.to_string() == "webpackChunkdiscord_app" && sym2.to_string() == "webpackChunkdiscord_app" && sym3.to_string() == "push" => {
+			})) if &*sym1 == "webpackChunkdiscord_app" && &*sym2 == "webpackChunkdiscord_app" && &*sym3 == "push" => {
 				if args.len() != 1 {
 					println!("Too many arguments, received {} but only expected 1", args.len());
 					return;
@@ -241,6 +241,24 @@ macro_rules! opt_paren {
 	};
 }
 
+#[macro_export]
+macro_rules! ident_eq {
+	($a:ident, $b:ident) => {
+		$a.to_id() == $b.to_id()
+	};
+
+	($js_word:ident, $name:literal) => {
+		$js_word.sym.to_string() == $name
+	};
+}
+
+#[macro_export]
+macro_rules! word_eq {
+	($js_word:ident, $name:literal) => {
+		$js_word.to_string() == $name
+	};
+}
+
 impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
 		e.visit_mut_children_with(self);
@@ -314,7 +332,22 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self.array_like_to_array(e) || self.class_call_check(e) || self.define_property(e) || self.get_prototype_of(e) || self.set_prototype_of(e) {
+		if self.array_like_to_array(e) {
+			return;
+		}
+		if self.class_call_check(e) {
+			return;
+		}
+		if self.define_properties(e) {
+			return;
+		}
+		if self.define_property(e) {
+			return;
+		}
+		if self.get_prototype_of(e) {
+			return;
+		}
+		if self.set_prototype_of(e) {
 			return;
 		}
 	}
@@ -449,35 +482,44 @@ test!(
 	|_| tr(),
 	rename_helpers,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
-		function t(e) {
-			t = Object.setPrototypeOf ? Object.getPrototypeOf : function(t) {
-				return t.__proto__ || Object.getPrototypeOf(t);
+		function e(t) {
+			e = Object.setPrototypeOf ? Object.getPrototypeOf : function(e) {
+				return e.__proto__ || Object.getPrototypeOf(e);
 			};
-			return t(e);
+			return e(t);
 		}
-		function e(t, n) {
-			e = Object.setPrototypeOf || function(t, e) {
-				t.__proto__ = e;
-				return t;
+		function t(e, r) {
+			t = Object.setPrototypeOf || function(e, t) {
+				e.__proto__ = t;
+				return e;
 			};
-			return e(t, n);
+			return t(e, r);
 		}
-		function n(t, e) {
-			if (!(t instanceof e)) throw new TypeError("Cannot call a class as a function");
+		function r(e, t) {
+			if (!(e instanceof t)) throw new TypeError("Cannot call a class as a function");
 		}
-		function r(t, e, n) {
-			e in t ? Object.defineProperty(t, e, {
-				value: n,
+		function n(e, t, r) {
+			t in e ? Object.defineProperty(e, t, {
+				value: r,
 				enumerable: true,
 				configurable: true,
 				writable: true
-			}) : t[e] = n;
-			return t;
+			}) : e[t] = r;
+			return e;
 		}
-		function o(t, e) {
-			(null == e || e > t.length) && (e = t.length);
-			for (var n = 0, r = new Array(e); n < e; n++) r[n] = t[n];
-			return r;
+		function o(e, t) {
+			(null == t || t > e.length) && (t = e.length);
+			for(var r = 0, n = new Array(t); r < t; r++)n[r] = e[r];
+			return n;
+		}
+		function u(e, t) {
+			for(var r = 0; r < t.length; r++){
+				var n = t[r];
+				n.enumerable = n.enumerable || false;
+				n.configurable = true;
+				"value" in n && (n.writable = true);
+				Object.defineProperty(e, n.key, n);
+			}
 		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
@@ -510,6 +552,15 @@ test!(
 			(null == len || len > arr.length) && (len = arr.length);
 			for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
 			return arr2;
+		}
+		function _defineProperties(target, props) {
+			for (var index = 0; index < props.length; index++) {
+				var descriptor = props[index];
+				descriptor.enumerable = descriptor.enumerable || false;
+				descriptor.configurable = true;
+				"value" in descriptor && (descriptor.writable = true);
+				Object.defineProperty(target, descriptor.key, descriptor);
+			}
 		}
 	}}]);"#
 );

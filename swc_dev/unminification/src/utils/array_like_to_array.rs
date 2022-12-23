@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_arrayLikeToArray";
 const PARAM_0: &str = "arr";
@@ -92,7 +92,7 @@ impl TransformWebpackVisitor<'_, '_> {
 					}), Stmt::Return(ReturnStmt {
 						arg: Option::Some(box Expr::Ident(return_arg)),
 						..
-					})] if bin_left_left_right.to_id() == len_param.to_id() && bin_left_right_left.to_id() == len_param.to_id() && bin_left_right_right.to_id() == arr_param.to_id() && bin_right_left.to_id() == len_param.to_id() && bin_right_right.to_id() == arr_param.to_id() => match &mut for_init_delcs[..] {
+					})] if ident_eq!(bin_left_left_right, len_param) && ident_eq!(bin_left_right_left, len_param) && ident_eq!(bin_left_right_right, arr_param) && ident_eq!(bin_right_left, len_param) && ident_eq!(bin_right_right, arr_param) => match &mut for_init_delcs[..] {
 						[VarDeclarator {
 							name: Pat::Ident(for_index),
 							init: Option::Some(box Expr::Lit(Lit::Num(Number { value: 0.0, .. }))),
@@ -105,11 +105,11 @@ impl TransformWebpackVisitor<'_, '_> {
 								..
 							})),
 							..
-						}] if for_test_left.to_id() == for_index.to_id() && for_test_right.to_id() == len_param.to_id() && for_update_arg.to_id() == for_index.to_id() && return_arg.to_id() == for_arr2.to_id() => match &mut for_decl_init_args[..] {
+						}] if ident_eq!(for_test_left, for_index) && ident_eq!(for_test_right, len_param) && ident_eq!(for_update_arg, for_index) && ident_eq!(return_arg, for_arr2) => match &mut for_decl_init_args[..] {
 							[ExprOrSpread {
 								expr: box Expr::Ident(for_init_decl2_init_args),
 								..
-							}] if for_init_decl2_init_args.to_id() == len_param.to_id() => {
+							}] if ident_eq!(for_init_decl2_init_args, len_param) => {
 								add_to_rename_self!(self, "_arrayLikeToArray", fn_name, FN_NAME);
 								add_to_rename_self!(self, "_arrayLikeToArray-param0", arr_param, PARAM_0);
 								add_to_rename_self!(self, "_arrayLikeToArray-param1", len_param, PARAM_1);

@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_setPrototypeOf";
 const PARAM_0: &str = "obj";
@@ -66,14 +66,14 @@ impl TransformWebpackVisitor<'_, '_> {
 							..,
 						)),
 						..
-					})] if obj_set_proto.sym.to_string() == "setPrototypeOf" && assign_ident.to_id() == fn_name.to_id() && callee_ident.to_id() == fn_name.to_id() => match &mut call_args[..] {
+					})] if ident_eq!(obj_set_proto, "setPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) => match &mut call_args[..] {
 						[ExprOrSpread {
 							expr: box Expr::Ident(ret_obj_param),
 							..
 						}, ExprOrSpread {
 							expr: box Expr::Ident(ret_proto_param),
 							..
-						}] if ret_obj_param.to_id() == obj_param.to_id() && ret_proto_param.to_id() == proto_param.to_id() => match &mut inner_params[..] {
+						}] if ident_eq!(ret_obj_param, obj_param) && ident_eq!(ret_proto_param, proto_param) => match &mut inner_params[..] {
 							[Param { pat: Pat::Ident(inner_obj), .. }, Param { pat: Pat::Ident(inner_proto), .. }] => match &mut inner_body[..] {
 								[Stmt::Expr(ExprStmt {
 									expr: box Expr::Assign(AssignExpr {
@@ -90,7 +90,7 @@ impl TransformWebpackVisitor<'_, '_> {
 								}), Stmt::Return(ReturnStmt {
 									arg: Option::Some(box Expr::Ident(inner_ret)),
 									..
-								})] if obj.to_id() == inner_obj.to_id() && obj_prop_proto.sym.to_string() == "__proto__" && proto_assign.to_id() == inner_proto.to_id() && inner_ret.to_id() == inner_obj.to_id() => {
+								})] if ident_eq!(obj, inner_obj) && ident_eq!(obj_prop_proto, "__proto__") && ident_eq!(proto_assign, inner_proto) && ident_eq!(inner_ret, inner_obj) => {
 									add_to_rename_self!(self, "_setPrototypeOf", fn_name, FN_NAME);
 									add_to_rename_self!(self, "_setPrototypeOf-param0", obj_param, PARAM_0);
 									add_to_rename_self!(self, "_setPrototypeOf-param1", proto_param, PARAM_1);
