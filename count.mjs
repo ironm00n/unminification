@@ -2,14 +2,14 @@
 import fs from "fs/promises";
 import { getNestedFiles } from "./dev/command_line_utils.js";
 
-const files = await getNestedFiles("./dist/current");
+const files = await getNestedFiles("./swc_dev/test-out/");
 
 /**
  * @type {Record<number, number>}
  */
 const modules = {};
 
-const regex = /require\((\d+)\)/g;
+const regex = /require1?\((\d+)\)/g;
 
 for (const file of files) {
   const contents = (await fs.readFile(file)).toString();
