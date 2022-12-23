@@ -10,22 +10,37 @@
     getPrototypeOf,
     n,
     o,
-    i = {},
-    s = {};
-  function __webpack_require__(e) {
-    var c = s[e];
+    modules = {},
+    // The module cache
+    installedModules = {};
+  function __webpack_require__(moduleId) {
+    // Check if module is in cache
+    var c = installedModules[moduleId];
     if (undefined !== c) return c.exports;
-    var d = (s[e] = {
-      id: e,
+
+    // Create a new module (and put it into the cache)
+    var module = (installedModules[moduleId] = {
+      id: moduleId,
       loaded: false,
       exports: {},
     });
-    i[e].call(d.exports, d, d.exports, __webpack_require__);
-    d.loaded = true;
-    return d.exports;
+
+    // Execute the module function
+    modules[moduleId].call(module.exports, module, module.exports, __webpack_require__);
+
+    // Flag the module as loaded
+    module.loaded = true;
+
+    // Return the exports of the module
+    return module.exports;
   }
-  __webpack_require__.m = i;
-  __webpack_require__.c = s;
+
+  // expose the modules object (__webpack_modules__)
+  __webpack_require__.m = modules;
+
+  // expose the module cache
+  __webpack_require__.c = installedModules;
+
   __webpack_require__.amdD = function () {
     throw new Error("define cannot be used indirect");
   };
@@ -40,6 +55,7 @@
   };
   completeFunction = (e) => !--e.r && e();
   queueFunction = (e, c) => (e ? e.push(c) : completeFunction(c));
+  // asyncModule
   __webpack_require__.a = (module, body, hasAwait) => {
     var n,
       o,
@@ -102,6 +118,7 @@
     isEvaluating = false;
   };
   b = [];
+  // onChunksLoaded
   __webpack_require__.O = (e, c, d, a) => {
     if (!c) {
       var f = Infinity;
@@ -133,12 +150,13 @@
       });
     };
   })();
-  __webpack_require__.n = (e) => {
-    var c = e && e.__esModule ? () => e.default : () => e;
-    __webpack_require__.d(c, {
-      a: c,
+  // compatGetDefaultExport
+  __webpack_require__.n = (module) => {
+    var getter = module && module.__esModule ? () => module.default : () => module;
+    __webpack_require__.d(getter, {
+      a: getter,
     });
-    return c;
+    return getter;
   };
   getPrototypeOf = Object.getPrototypeOf ? (e) => Object.getPrototypeOf(e) : (e) => e.__proto__;
   __webpack_require__.t = function (e, c) {
@@ -865,6 +883,7 @@
     });
     return e;
   };
+  // hasOwnProperty
   __webpack_require__.o = (e, c) => Object.prototype.hasOwnProperty.call(e, c);
   n = {};
   o = "discord_app:";
@@ -934,6 +953,7 @@
           .then((e) => WebAssembly.instantiate(e, a))
           .then((c) => Object.assign(e, c.instance.exports));
   };
+  // publicPath
   __webpack_require__.p = "/assets/";
   var u,
     p = {
