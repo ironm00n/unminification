@@ -27,8 +27,7 @@ macro_rules! add_to_rename_self {
 				);
 			}
 		} else {
-			println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
-			$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
+			add_to_rename_self!($self, $thing, $to_rename, $new_name, true);
 		}
 	};
 
