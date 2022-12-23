@@ -168,6 +168,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 		}
 	}
 
+	#[allow(illegal_floating_point_literal_pattern)]
 	fn visit_mut_var_declarator(&mut self, e: &mut VarDeclarator) {
 		e.visit_mut_children_with(self);
 
@@ -195,6 +196,37 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 			} => {
 				self.handle_var_fn(e);
 			}
+
+			VarDeclarator {
+				name: Pat::Ident(to_rename),
+				init: Option::Some(box Expr::Call(CallExpr {
+					callee: Callee::Expr(box Expr::Ident(callee)), // require
+					args,
+					..
+				})),
+				..
+			} if self.ids.len() == 3 && callee.to_id() == self.ids[2] && args.len() == 1 => match &mut args[..] {
+				[ExprOrSpread {
+					expr: box Expr::Lit(Lit::Num(Number { value, .. })),
+					spread: Option::None,
+				}] => {
+					let mod_name = match value {
+						667294.0 => Option::Some("React"),
+						461061.0 => Option::Some("Constants"),
+						785893.0 => Option::Some("jsx_runtime"),
+						791462.0 => Option::Some("Dispatch"),
+						173436.0 => Option::Some("DispatcherInstance"),
+						959797.0 => Option::Some("LanguageThingy"),
+						294184.0 => Option::Some("assert"),
+						_ => Option::None,
+					};
+
+					if let Option::Some(new_name) = mod_name {
+						add_to_rename_self!(self, "require", to_rename, new_name);
+					}
+				}
+				_ => {}
+			},
 			_ => {}
 		}
 	}
