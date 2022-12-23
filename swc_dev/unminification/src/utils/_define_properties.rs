@@ -157,11 +157,11 @@ impl TransformWebpackVisitor<'_, '_> {
 											}, ExprOrSpread { expr: box Expr::Ident(arg_3), .. }]
 												if ident_eq!(arg_0, target_param) && ident_eq!(arg_1_obj, descriptor_var) && ident_eq!(arg_1_prop, "key") && ident_eq!(arg_3, descriptor_var) =>
 											{
-												add_to_rename_self!(self, "_defineProperties", fn_name, FN_NAME);
-												add_to_rename_self!(self, "_defineProperties-param0", target_param, PARAM_0);
-												add_to_rename_self!(self, "_defineProperties-param1", props_param, PARAM_1);
-												add_to_rename_self!(self, "_defineProperties-var0", index_var, FOR_LOOP_INDEX);
-												add_to_rename_self!(self, "_defineProperties-var1", descriptor_var, LOCAL_DESCRIPTOR);
+												add_to_rename_self!(self, "_defineProperties", fn_name, FN_NAME, true);
+												add_to_rename_self!(self, "_defineProperties-param0", target_param, PARAM_0, true);
+												add_to_rename_self!(self, "_defineProperties-param1", props_param, PARAM_1, true);
+												add_to_rename_self!(self, "_defineProperties-var0", index_var, FOR_LOOP_INDEX, true);
+												add_to_rename_self!(self, "_defineProperties-var1", descriptor_var, LOCAL_DESCRIPTOR, true);
 												return true;
 											}
 											_ => false,

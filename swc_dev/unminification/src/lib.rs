@@ -444,3 +444,33 @@ test!(
 		};
 	}}]);"#
 );
+
+test!(
+	Default::default(),
+	|_| tr(),
+	module_mapping,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+		0: (e, t, n) => {
+			var a = n(667294),
+				r = n(461061),
+				v = n(785893),
+				b = n(791462),
+				c = n(173436),
+				d = n(959797),
+				z = n(294184),
+				f = n.n(z);
+		}
+	}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+		0: (module, exports, require) => {
+			var React = require(667294),
+				Constants = require(461061),
+				jsx_runtime = require(785893),
+				Dispatch = require(791462),
+				DispatcherInstance = require(173436),
+				LanguageThingy = require(959797),
+				assert = require(294184),
+				assert_default = require.n(assert);
+		}
+	}]);"#
+);

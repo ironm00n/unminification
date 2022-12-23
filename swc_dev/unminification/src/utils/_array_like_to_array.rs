@@ -110,11 +110,11 @@ impl TransformWebpackVisitor<'_, '_> {
 								expr: box Expr::Ident(for_init_decl2_init_args),
 								..
 							}] if ident_eq!(for_init_decl2_init_args, len_param) => {
-								add_to_rename_self!(self, "_arrayLikeToArray", fn_name, FN_NAME);
-								add_to_rename_self!(self, "_arrayLikeToArray-param0", arr_param, PARAM_0);
-								add_to_rename_self!(self, "_arrayLikeToArray-param1", len_param, PARAM_1);
-								add_to_rename_self!(self, "_arrayLikeToArray-for0", for_index, FOR_LOOP_INDEX);
-								add_to_rename_self!(self, "_arrayLikeToArray-for1", for_arr2, FOR_LOOP_ARRAY);
+								add_to_rename_self!(self, "_arrayLikeToArray", fn_name, FN_NAME, true);
+								add_to_rename_self!(self, "_arrayLikeToArray-param0", arr_param, PARAM_0, true);
+								add_to_rename_self!(self, "_arrayLikeToArray-param1", len_param, PARAM_1, true);
+								add_to_rename_self!(self, "_arrayLikeToArray-for0", for_index, FOR_LOOP_INDEX, true);
+								add_to_rename_self!(self, "_arrayLikeToArray-for1", for_arr2, FOR_LOOP_ARRAY, true);
 								return true;
 							}
 							_ => false,

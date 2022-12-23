@@ -70,8 +70,8 @@ impl TransformWebpackVisitor<'_, '_> {
 							})),
 						..
 					})] if ident_eq!(test_left_left, obj_param) && word_eq!(test_right_left, "undefined") && ident_eq!(test_right_obj, obj_param) && word_eq!(cons_val, "symbol") && ident_eq!(alt_arg, obj_param) => {
-						add_to_rename_self!(self, "_typeof", fn_name, FN_NAME);
-						add_to_rename_self!(self, "_typeof-param0", obj_param, PARAM_0);
+						add_to_rename_self!(self, "_typeof", fn_name, FN_NAME, true);
+						add_to_rename_self!(self, "_typeof-param0", obj_param, PARAM_0, true);
 						return true;
 					}
 					_ => false,

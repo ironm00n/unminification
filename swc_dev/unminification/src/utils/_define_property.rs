@@ -92,10 +92,10 @@ impl TransformWebpackVisitor<'_, '_> {
 								value: box any_true!(),
 								..
 							}))] if ident_eq!(value_key, "value") && ident_eq!(enumerable_key, "enumerable") && ident_eq!(configurable_key, "configurable") && ident_eq!(writable_key, "writable") && ident_eq!(value_val, value_param) => {
-								add_to_rename_self!(self, "_defineProperty", fn_name, FN_NAME);
-								add_to_rename_self!(self, "_defineProperty-param0", obj_param, PARAM_0);
-								add_to_rename_self!(self, "_defineProperty-param1", key_param, PARAM_1);
-								add_to_rename_self!(self, "_defineProperty-param2", value_param, PARAM_2);
+								add_to_rename_self!(self, "_defineProperty", fn_name, FN_NAME, true);
+								add_to_rename_self!(self, "_defineProperty-param0", obj_param, PARAM_0, true);
+								add_to_rename_self!(self, "_defineProperty-param1", key_param, PARAM_1, true);
+								add_to_rename_self!(self, "_defineProperty-param2", value_param, PARAM_2, true);
 								return true;
 							}
 							_ => false,

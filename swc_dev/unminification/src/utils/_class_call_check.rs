@@ -56,9 +56,9 @@ impl TransformWebpackVisitor<'_, '_> {
 							expr: box Expr::Lit(Lit::Str(Str { value, .. })),
 							..
 						}] if value.to_string() == "Cannot call a class as a function" => {
-							add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME);
-							add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0);
-							add_to_rename_self!(self, "_classCallCheck-param1", constructor_param, PARAM_1);
+							add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME, true);
+							add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0, true);
+							add_to_rename_self!(self, "_classCallCheck-param1", constructor_param, PARAM_1, true);
 							return true;
 						}
 						_ => false,

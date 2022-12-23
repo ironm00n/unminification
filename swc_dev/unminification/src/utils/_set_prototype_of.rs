@@ -91,11 +91,11 @@ impl TransformWebpackVisitor<'_, '_> {
 									arg: Option::Some(box Expr::Ident(inner_ret)),
 									..
 								})] if ident_eq!(obj, inner_obj) && ident_eq!(obj_prop_proto, "__proto__") && ident_eq!(proto_assign, inner_proto) && ident_eq!(inner_ret, inner_obj) => {
-									add_to_rename_self!(self, "_setPrototypeOf", fn_name, FN_NAME);
-									add_to_rename_self!(self, "_setPrototypeOf-param0", obj_param, PARAM_0);
-									add_to_rename_self!(self, "_setPrototypeOf-param1", proto_param, PARAM_1);
-									add_to_rename_self!(self, "_setPrototypeOf-inner-param0", inner_obj, INNER_PARAM_0);
-									add_to_rename_self!(self, "_setPrototypeOf-inner-param1", inner_proto, INNER_PARAM_1);
+									add_to_rename_self!(self, "_setPrototypeOf", fn_name, FN_NAME, true);
+									add_to_rename_self!(self, "_setPrototypeOf-param0", obj_param, PARAM_0, true);
+									add_to_rename_self!(self, "_setPrototypeOf-param1", proto_param, PARAM_1, true);
+									add_to_rename_self!(self, "_setPrototypeOf-inner-param0", inner_obj, INNER_PARAM_0, true);
+									add_to_rename_self!(self, "_setPrototypeOf-inner-param1", inner_proto, INNER_PARAM_1, true);
 									return true;
 								}
 								_ => false,

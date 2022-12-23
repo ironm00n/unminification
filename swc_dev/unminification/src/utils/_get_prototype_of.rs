@@ -95,9 +95,9 @@ impl TransformWebpackVisitor<'_, '_> {
 										expr: box Expr::Ident(inner_ret_arg),
 										..
 									}] if ident_eq!(inner_ret_arg, inner_param) => {
-										add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME);
-										add_to_rename_self!(self, "_getPrototypeOf-param0", param, PARAM_0);
-										add_to_rename_self!(self, "_getPrototypeOf-inner-param0", inner_param, INNER_PARAM_0);
+										add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME, true);
+										add_to_rename_self!(self, "_getPrototypeOf-param0", param, PARAM_0, true);
+										add_to_rename_self!(self, "_getPrototypeOf-inner-param0", inner_param, INNER_PARAM_0, true);
 										return true;
 									}
 									_ => false,

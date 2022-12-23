@@ -31,6 +31,12 @@ macro_rules! add_to_rename_self {
 			$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
 		}
 	};
+
+	// ignore check
+	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident, true) => {
+		println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
+		$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
+	};
 }
 
 #[macro_export]
@@ -197,6 +203,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 				self.handle_var_fn(e);
 			}
 
+			// ex. `var React = require(667294)`
 			VarDeclarator {
 				name: Pat::Ident(to_rename),
 				init: Option::Some(box Expr::Call(CallExpr {
@@ -223,6 +230,32 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 
 					if let Option::Some(new_name) = mod_name {
 						add_to_rename_self!(self, "require", to_rename, new_name);
+					}
+				}
+				_ => {}
+			},
+
+			// ex. `var assert_default = require.n(assert)`
+			VarDeclarator {
+				name: Pat::Ident(to_rename),
+				init: Option::Some(box Expr::Call(CallExpr {
+					callee: Callee::Expr(box Expr::Member(MemberExpr {
+						obj: box Expr::Ident(callee_obj),     // require
+						prop: MemberProp::Ident(callee_prop), // n
+						..
+					})),
+					args,
+					..
+				})),
+				..
+			} if self.ids.len() == 3 && callee_obj.to_id() == self.ids[2] && args.len() == 1 && ident_eq!(callee_prop, "n") => match &mut args[..] {
+				[ExprOrSpread {
+					expr: box Expr::Ident(import),
+					spread: Option::None,
+				}] => {
+					if let Some(import_rename) = self.rename.get(&import.to_id()) {
+						let new_name = &JsWord::from(format!("{}_default", import_rename));
+						add_to_rename_self!(self, "require-n", to_rename, new_name);
 					}
 				}
 				_ => {}
