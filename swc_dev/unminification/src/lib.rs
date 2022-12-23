@@ -327,27 +327,40 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 			} => {
 				add_to_rename_self!(self, "destructure-var", to_rename, sym_prop_name);
 			}
+
+			VarDeclarator {
+				name: Pat::Ident(_),
+				init: Option::Some(box Expr::Fn(FnExpr {
+					function: box Function { params: _, body: Some(_), .. },
+					..
+				})),
+				..
+			} => {
+				if self._typeof(e) {
+					return;
+				}
+			}
 			_ => {}
 		}
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self.array_like_to_array(e) {
+		if self._array_like_to_array(e) {
 			return;
 		}
-		if self.class_call_check(e) {
+		if self._class_call_check(e) {
 			return;
 		}
-		if self.define_properties(e) {
+		if self._define_properties(e) {
 			return;
 		}
-		if self.define_property(e) {
+		if self._define_property(e) {
 			return;
 		}
-		if self.get_prototype_of(e) {
+		if self._get_prototype_of(e) {
 			return;
 		}
-		if self.set_prototype_of(e) {
+		if self._set_prototype_of(e) {
 			return;
 		}
 	}
@@ -521,6 +534,9 @@ test!(
 				Object.defineProperty(e, n.key, n);
 			}
 		}
+		var f = function(e) {
+			return e && "undefined" != typeof Symbol && e.constructor === Symbol ? "symbol" : typeof e;
+		};
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -562,5 +578,8 @@ test!(
 				Object.defineProperty(target, descriptor.key, descriptor);
 			}
 		}
+		var _typeof = function (obj) {
+			return obj && "undefined" != typeof Symbol && obj.constructor === Symbol ? "symbol" : typeof obj;
+		};
 	}}]);"#
 );

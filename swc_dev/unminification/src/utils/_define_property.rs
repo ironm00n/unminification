@@ -21,7 +21,7 @@ const PARAM_2: &str = "value";
 // }
 
 impl TransformWebpackVisitor<'_, '_> {
-	pub fn define_property(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _define_property(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,

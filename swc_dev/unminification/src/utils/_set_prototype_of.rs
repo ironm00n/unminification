@@ -20,7 +20,7 @@ const INNER_PARAM_1: &str = "proto";
 // }
 
 impl TransformWebpackVisitor<'_, '_> {
-	pub fn set_prototype_of(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _set_prototype_of(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,

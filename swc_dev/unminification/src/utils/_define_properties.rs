@@ -23,7 +23,7 @@ const LOCAL_DESCRIPTOR: &str = "descriptor";
 
 impl TransformWebpackVisitor<'_, '_> {
 	#[allow(illegal_floating_point_literal_pattern)]
-	pub fn define_properties(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _define_properties(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,

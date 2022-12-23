@@ -19,7 +19,7 @@ const FOR_LOOP_ARRAY: &str = "arr2";
 
 impl TransformWebpackVisitor<'_, '_> {
 	#[allow(illegal_floating_point_literal_pattern)]
-	pub fn array_like_to_array(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _array_like_to_array(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,

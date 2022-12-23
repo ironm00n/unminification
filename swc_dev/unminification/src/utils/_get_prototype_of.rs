@@ -17,7 +17,7 @@ const INNER_PARAM_0: &str = "obj";
 // }
 
 impl TransformWebpackVisitor<'_, '_> {
-	pub fn get_prototype_of(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _get_prototype_of(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,
