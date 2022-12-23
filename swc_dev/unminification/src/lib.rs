@@ -163,6 +163,7 @@ impl VisitMut for TransformVisitor {
 					value: num_lit.value == 0.0,
 				}));
 			}
+
 			// `void 0` -> `undefined`
 			Expr::Unary(UnaryExpr {
 				op: op!("void"),
@@ -171,6 +172,7 @@ impl VisitMut for TransformVisitor {
 			}) => {
 				*e = Expr::Ident(Ident::new(js_word!("undefined"), DUMMY_SP));
 			}
+
 			// `1/0` or `-1/0` -> `Infinity` or `-Infinity`
 			Expr::Bin(binary @ BinExpr { op: op!("/"), .. }) => {
 				let mut negative = false;
@@ -228,8 +230,20 @@ pub struct TransformWebpackVisitor<'a, 'b> {
 #[macro_export]
 macro_rules! add_to_rename_self {
 	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident) => {
-		println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
-		$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
+		if $self.rename.contains_key(&$to_rename.to_id()) {
+			if $self.rename.get(&$to_rename.to_id()).unwrap().to_string() != $new_name.to_string() {
+				println!(
+					"\x1b[93m[{}] already renamed {} to {} (tied {})\x1b[0m",
+					$thing,
+					$to_rename.sym.to_string(),
+					$self.rename.get(&$to_rename.to_id()).unwrap().to_string(),
+					JsWord::from($new_name)
+				);
+			}
+		} else {
+			println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
+			$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
+		}
 	};
 }
 
@@ -259,6 +273,59 @@ macro_rules! word_eq {
 	};
 }
 
+#[macro_export]
+macro_rules! any_true {
+	() => {
+		Expr::Lit(Lit::Bool(Bool { value: true, .. }))
+			| Expr::Unary(UnaryExpr {
+				op: op!("!"),
+				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+				..
+			})
+	};
+}
+
+#[macro_export]
+macro_rules! any_false {
+	() => {
+		Expr::Lit(Lit::Bool(Bool { value: false, .. }))
+			| Expr::Unary(UnaryExpr {
+				op: op!("!"),
+				arg: box Expr::Lit(Lit::Num(Number { value: 1.0, .. })),
+				..
+			})
+	};
+}
+
+impl TransformWebpackVisitor<'_, '_> {
+	fn handle_fn_decl(&mut self, e: &mut FnDecl) {
+		if self._array_like_to_array(e) {
+			return;
+		}
+		if self._class_call_check(e) {
+			return;
+		}
+		if self._define_properties(e) {
+			return;
+		}
+		if self._define_property(e) {
+			return;
+		}
+		if self._get_prototype_of(e) {
+			return;
+		}
+		if self._set_prototype_of(e) {
+			return;
+		}
+	}
+
+	fn handle_var_fn(&mut self, e: &mut VarDeclarator) {
+		if self._typeof(e) {
+			return;
+		}
+	}
+}
+
 impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
 		e.visit_mut_children_with(self);
@@ -283,6 +350,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 			}) if self.ids.len() > 1 && sym_exports.to_string() == self.ids[1].0.to_string() && assigned.sym != js_word!("undefined") => {
 				add_to_rename!("export", assigned, sym_prop_name);
 			}
+
 			// `a.displayName = "SuperCoolComponent"` -> `SuperCoolComponent.displayName = "SuperCoolComponent"`
 			Expr::Assign(AssignExpr {
 				op: op!("="),
@@ -296,35 +364,38 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 			}) if sym_prop_name.to_string() == "displayName" && !display_name.to_string().contains(' ') && !display_name.to_string().contains('.') => {
 				add_to_rename!("component", component, display_name);
 			}
+
 			// `t = a.key` -> `key = a.key`
 			Expr::Assign(AssignExpr {
 				op: op!("="),
-				left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: ref destructured, .. })),
+				left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: ref to_rename, .. })),
 				right: box Expr::Member(MemberExpr {
-					obj: box Expr::Ident(Ident { .. }),
+					obj: box Expr::Ident(_) | box Expr::This(_),
 					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
 					..
 				}),
 				..
-			}) => {
-				add_to_rename!("destructure-assign", destructured, sym_prop_name);
+			}) if sym_prop_name.to_string() != "undefined" && sym_prop_name.to_string() != "null" && to_rename.sym.to_string().len() < 3 => {
+				add_to_rename!("destructure-assign", to_rename, sym_prop_name);
 			}
 			_ => {}
 		}
 	}
 
 	fn visit_mut_var_declarator(&mut self, e: &mut VarDeclarator) {
+		e.visit_mut_children_with(self);
+
 		match e {
 			// `var a = b.key` -> `var key = b.key`
 			VarDeclarator {
 				name: Pat::Ident(BindingIdent { id: ref to_rename, .. }),
 				init: Option::Some(box Expr::Member(MemberExpr {
-					obj: box Expr::Ident(Ident { .. }),
+					obj: box Expr::Ident(_) | box Expr::This(_),
 					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
 					..
 				})),
 				..
-			} => {
+			} if sym_prop_name.to_string() != "undefined" && sym_prop_name.to_string() != "null" && to_rename.sym.to_string().len() < 3 => {
 				add_to_rename_self!(self, "destructure-var", to_rename, sym_prop_name);
 			}
 
@@ -336,33 +407,16 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 				})),
 				..
 			} => {
-				if self._typeof(e) {
-					return;
-				}
+				self.handle_var_fn(e);
 			}
 			_ => {}
 		}
 	}
 
 	fn visit_mut_fn_decl(&mut self, e: &mut FnDecl) {
-		if self._array_like_to_array(e) {
-			return;
-		}
-		if self._class_call_check(e) {
-			return;
-		}
-		if self._define_properties(e) {
-			return;
-		}
-		if self._define_property(e) {
-			return;
-		}
-		if self._get_prototype_of(e) {
-			return;
-		}
-		if self._set_prototype_of(e) {
-			return;
-		}
+		e.visit_mut_children_with(self);
+
+		self.handle_fn_decl(e);
 	}
 }
 
@@ -460,15 +514,15 @@ test!(
 	Default::default(),
 	|_| tr(),
 	renaming_in_module,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {
-		var a = n(123);
-		t.SuperCoolExport = a;
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
+		var a = require(123);
+		exports.SuperCoolExport = a;
 
 		function b() {}
 		b.displayName = "SuperCoolComponent";
 
 		var c = { key: "value" };
-		var d = c.key;
+		var d = c.key, e = this.key2;
 
 		var f;
 		var g = { key2: "value2" };
@@ -482,7 +536,7 @@ test!(
 		SuperCoolComponent.displayName = "SuperCoolComponent";
 
 		var c = { key: "value" };
-		var key = c.key;
+		var key = c.key, key2 = this.key2;
 
 		var key2;
 		var g = { key2: "value2" };
