@@ -20,6 +20,7 @@ const urls = await getUrls(discord);
 await download(urls);
 await downloadInline(discord);
 
+/*
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting new files...${c.RESET}`);
 
 const srcCurrentPath = await getNestedFiles("src/current");
@@ -30,5 +31,6 @@ const currentSrcPrettier = prettierAll(srcCurrentPath);
 const archiveSrcPrettier = prettierAll(srcArchivePaths);
 
 await Promise.all([currentBabel, currentSrcPrettier, archiveSrcPrettier]);
+*/
 
 console.timeEnd("update_normal");
