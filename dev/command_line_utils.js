@@ -8,17 +8,19 @@ const { spawn } = require("child_process");
  * @param {string} command
  * @param {string[]} args
  */
-exports.cmd = function cmd(prefix, command, args) {
+exports.cmd = function cmd(prefix, command, args, ignore = false) {
   return new Promise((resolve, reject) => {
-    const thing = spawn(command, args, { stdio: "pipe" });
+    const thing = spawn(command, args, { stdio: ignore ? "ignore" : "pipe" });
 
-    thing.stdout.on("data", (data) => {
-      process.stdout.write(`${prefix} ${data}`);
-    });
+    if (!ignore) {
+      thing.stdout.on("data", (data) => {
+        process.stdout.write(`${prefix} ${data}`);
+      });
 
-    thing.stderr.on("data", (data) => {
-      process.stderr.write(`${prefix} ${data}`);
-    });
+      thing.stderr.on("data", (data) => {
+        process.stderr.write(`${prefix} ${data}`);
+      });
+    }
 
     thing.on("close", (code) => {
       if (code === 0) {
