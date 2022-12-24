@@ -469,8 +469,8 @@ test!(
 				Dispatch = require(791462),
 				DispatcherInstance = require(173436),
 				LanguageThingy = require(959797),
-				assert = require(294184),
-				assert_default = require.n(assert);
+				classnames = require(294184),
+				classnames_default = require.n(classnames);
 		}
 	}]);"#
 );

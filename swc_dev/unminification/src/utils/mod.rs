@@ -217,13 +217,30 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 					spread: Option::None,
 				}] => {
 					let mod_name = match value {
+						// ordered by usage as of 12/23/2022
 						667294.0 => Option::Some("React"),
 						461061.0 => Option::Some("Constants"),
 						785893.0 => Option::Some("jsx_runtime"),
 						791462.0 => Option::Some("Dispatch"),
 						173436.0 => Option::Some("DispatcherInstance"),
 						959797.0 => Option::Some("LanguageThingy"),
-						294184.0 => Option::Some("assert"),
+						294184.0 => Option::Some("classnames"),
+						496486.0 => Option::Some("lodash"),
+						859023.0 => Option::Some("UserStore"),
+						356004.0 => Option::Some("ChannelStore"),
+						240243.0 => Option::None, // todo: figure out what this is
+						653772.0 => Option::Some("GuildStore"),
+						335366.0 => Option::None, // todo: figure out what this is
+						489992.0 => Option::None, // todo: figure out what this is
+						730381.0 => Option::Some("moment"),
+						932847.0 => Option::Some("AnalyticsUtils"),
+						675860.0 => Option::Some("REST"),
+						897576.0 => Option::None, // todo: figure out what this is - generator stuff
+						631134.0 => Option::Some("AuthenticationStore"),
+						629590.0 => Option::None, // todo: figure out what this is
+						441143.0 => Option::Some("invariant"),
+						757987.0 => Option::Some("Tooltip"),
+						191940.0 => Option::Some("Styling"), // not sure what to call this
 						_ => Option::None,
 					};
 
