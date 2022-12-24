@@ -71,9 +71,15 @@ impl TransformWebpackVisitor<'_, '_> {
 						arg: Option::Some(box Expr::Ident(ret)),
 						..
 					})] if ident_eq!(test_left, key_param) && ident_eq!(test_right, obj_param) && ident_eq!(define_prop, "defineProperty") && ident_eq!(alt_obj, obj_param) && ident_eq!(alt_comp_prop, key_param) && ident_eq!(alt_right, value_param) && ident_eq!(ret, obj_param) => match &mut def_prop_args[..] {
-						[ExprOrSpread { expr: box Expr::Ident(def_obj), .. }, ExprOrSpread { expr: box Expr::Ident(def_key), .. }, ExprOrSpread {
+						[ExprOrSpread {
+							expr: box Expr::Ident(def_obj),
+							spread: Option::None,
+						}, ExprOrSpread {
+							expr: box Expr::Ident(def_key),
+							spread: Option::None,
+						}, ExprOrSpread {
 							expr: box Expr::Object(ObjectLit { props: def_obj_props, .. }),
-							..
+							spread: Option::None,
 						}] if def_obj.to_id() == obj_param.to_id() && def_key.to_id() == key_param.to_id() => match &mut def_obj_props[..] {
 							[PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 								key: PropName::Ident(value_key),

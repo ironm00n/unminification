@@ -54,7 +54,7 @@ impl TransformWebpackVisitor<'_, '_> {
 					})] if ident_eq!(left, instance_param) && ident_eq!(right, constructor_param) => match &mut args[..] {
 						[ExprOrSpread {
 							expr: box Expr::Lit(Lit::Str(Str { value, .. })),
-							..
+							spread: Option::None,
 						}] if value.to_string() == "Cannot call a class as a function" => {
 							add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME, true);
 							add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0, true);

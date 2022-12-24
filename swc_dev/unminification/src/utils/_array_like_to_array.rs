@@ -108,7 +108,7 @@ impl TransformWebpackVisitor<'_, '_> {
 						}] if ident_eq!(for_test_left, for_index) && ident_eq!(for_test_right, len_param) && ident_eq!(for_update_arg, for_index) && ident_eq!(return_arg, for_arr2) => match &mut for_decl_init_args[..] {
 							[ExprOrSpread {
 								expr: box Expr::Ident(for_init_decl2_init_args),
-								..
+								spread: Option::None,
 							}] if ident_eq!(for_init_decl2_init_args, len_param) => {
 								add_to_rename_self!(self, "_arrayLikeToArray", fn_name, FN_NAME, true);
 								add_to_rename_self!(self, "_arrayLikeToArray-param0", arr_param, PARAM_0, true);

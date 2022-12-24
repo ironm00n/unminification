@@ -69,10 +69,10 @@ impl TransformWebpackVisitor<'_, '_> {
 					})] if ident_eq!(obj_set_proto, "setPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) => match &mut call_args[..] {
 						[ExprOrSpread {
 							expr: box Expr::Ident(ret_obj_param),
-							..
+							spread: Option::None,
 						}, ExprOrSpread {
 							expr: box Expr::Ident(ret_proto_param),
-							..
+							spread: Option::None,
 						}] if ident_eq!(ret_obj_param, obj_param) && ident_eq!(ret_proto_param, proto_param) => match &mut inner_params[..] {
 							[Param { pat: Pat::Ident(inner_obj), .. }, Param { pat: Pat::Ident(inner_proto), .. }] => match &mut inner_body[..] {
 								[Stmt::Expr(ExprStmt {

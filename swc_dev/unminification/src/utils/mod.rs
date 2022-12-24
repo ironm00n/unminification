@@ -10,6 +10,7 @@ pub(crate) mod _class_call_check;
 pub(crate) mod _define_properties;
 pub(crate) mod _define_property;
 pub(crate) mod _get_prototype_of;
+pub(crate) mod _object_spread;
 pub(crate) mod _set_prototype_of;
 pub(crate) mod _typeof;
 
@@ -19,7 +20,7 @@ macro_rules! add_to_rename_self {
 		if $self.rename.contains_key(&$to_rename.to_id()) {
 			if $self.rename.get(&$to_rename.to_id()).unwrap().to_string() != $new_name.to_string() {
 				println!(
-					"\x1b[93m[{}] already renamed {} to {} (tied {})\x1b[0m",
+					"\x1b[93m[{}] already renamed {} to {} (tried {})\x1b[0m",
 					$thing,
 					$to_rename.sym.to_string(),
 					$self.rename.get(&$to_rename.to_id()).unwrap().to_string(),
@@ -106,6 +107,9 @@ impl TransformWebpackVisitor<'_, '_> {
 			return;
 		}
 		if self._set_prototype_of(e) {
+			return;
+		}
+		if self._object_spread(e) {
 			return;
 		}
 	}

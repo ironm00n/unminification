@@ -53,7 +53,7 @@ impl TransformWebpackVisitor<'_, '_> {
 							arg: box Expr::Ident(for_update_arg),
 							..
 						})),
-						body: box Stmt::Block(BlockStmt { stmts, .. }), // todo: body
+						body: box Stmt::Block(BlockStmt { stmts, .. }),
 						..
 					})] => match &mut for_decls[..] {
 						[VarDeclarator {
@@ -147,16 +147,20 @@ impl TransformWebpackVisitor<'_, '_> {
 											}),
 											..
 										})] if ident_eq!(stmt_1_left_obj, descriptor_var) && ident_eq!(stmt_1_left_prop, "enumerable") && ident_eq!(stmt_1_right_left_obj, descriptor_var) && ident_eq!(stmt_1_right_left_prop, "enumerable") && ident_eq!(stmt_2_left_obj, descriptor_var) && ident_eq!(stmt_2_left_prop, "configurable") && word_eq!(stmt_3_value_lit, "value") && ident_eq!(stmt_3_right, descriptor_var) && ident_eq!(stmt_3_right_obj, descriptor_var) && ident_eq!(stmt_3_right_prop, "writable") && ident_eq!(stmt_3_call_prop, "defineProperty") => match &mut args[..] {
-											[ExprOrSpread { expr: box Expr::Ident(arg_0), .. }, ExprOrSpread {
+											[ExprOrSpread {
+												expr: box Expr::Ident(arg_0),
+												spread: Option::None,
+											}, ExprOrSpread {
 												expr: box Expr::Member(MemberExpr {
 													obj: box Expr::Ident(arg_1_obj),
 													prop: MemberProp::Ident(arg_1_prop),
 													..
 												}),
-												..
-											}, ExprOrSpread { expr: box Expr::Ident(arg_3), .. }]
-												if ident_eq!(arg_0, target_param) && ident_eq!(arg_1_obj, descriptor_var) && ident_eq!(arg_1_prop, "key") && ident_eq!(arg_3, descriptor_var) =>
-											{
+												spread: Option::None,
+											}, ExprOrSpread {
+												expr: box Expr::Ident(arg_3),
+												spread: Option::None,
+											}] if ident_eq!(arg_0, target_param) && ident_eq!(arg_1_obj, descriptor_var) && ident_eq!(arg_1_prop, "key") && ident_eq!(arg_3, descriptor_var) => {
 												add_to_rename_self!(self, "_defineProperties", fn_name, FN_NAME, true);
 												add_to_rename_self!(self, "_defineProperties-param0", target_param, PARAM_0, true);
 												add_to_rename_self!(self, "_defineProperties-param1", props_param, PARAM_1, true);

@@ -75,7 +75,13 @@ impl TransformVisitor {
 					}
 
 					match arg_arr.elems.as_mut_slice() {
-						[Some(ExprOrSpread { expr: box Expr::Array(_), .. }), Some(ExprOrSpread { expr: box Expr::Object(obj), .. }), ..] => {
+						[Some(ExprOrSpread {
+							expr: box Expr::Array(_),
+							spread: Option::None,
+						}), Some(ExprOrSpread {
+							expr: box Expr::Object(obj),
+							spread: Option::None,
+						}), ..] => {
 							for prop in &mut obj.props {
 								if let PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 									key: PropName::Num(_),
@@ -395,9 +401,21 @@ test!(
 				Object.defineProperty(e, n.key, n);
 			}
 		}
-		var f = function(e) {
+		var c = function(e) {
 			return e && "undefined" != typeof Symbol && e.constructor === Symbol ? "symbol" : typeof e;
 		};
+		function f(e) {
+			for(var t = 1; t < arguments.length; t++){
+				var r = null != arguments[t] ? arguments[t] : {}, o = Object.keys(r);
+				"function" == typeof Object.getOwnPropertySymbols && (o = o.concat(Object.getOwnPropertySymbols(r).filter(function(e) {
+					return Object.getOwnPropertyDescriptor(r, e).enumerable;
+				})));
+				o.forEach(function(t) {
+					n(e, t, r[t]);
+				});
+			}
+			return e;
+		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -427,11 +445,11 @@ test!(
 		}
 		function _arrayLikeToArray(arr, len) {
 			(null == len || len > arr.length) && (len = arr.length);
-			for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
+			for(var index = 0, arr2 = new Array(len); index < len; index++)arr2[index] = arr[index];
 			return arr2;
 		}
 		function _defineProperties(target, props) {
-			for (var index = 0; index < props.length; index++) {
+			for(var index = 0; index < props.length; index++){
 				var descriptor = props[index];
 				descriptor.enumerable = descriptor.enumerable || false;
 				descriptor.configurable = true;
@@ -439,9 +457,21 @@ test!(
 				Object.defineProperty(target, descriptor.key, descriptor);
 			}
 		}
-		var _typeof = function (obj) {
+		var _typeof = function(obj) {
 			return obj && "undefined" != typeof Symbol && obj.constructor === Symbol ? "symbol" : typeof obj;
 		};
+		function _objectSpread(target) {
+			for(var index = 1; index < arguments.length; index++){
+				var source = null != arguments[index] ? arguments[index] : {}, ownKeys = Object.keys(source);
+				"function" == typeof Object.getOwnPropertySymbols && (ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+					return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+				})));
+				ownKeys.forEach(function(key) {
+					_defineProperty(target, key, source[key]);
+				});
+			}
+			return target;
+		}
 	}}]);"#
 );
 

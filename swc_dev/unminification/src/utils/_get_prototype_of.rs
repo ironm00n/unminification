@@ -68,7 +68,10 @@ impl TransformWebpackVisitor<'_, '_> {
 						)),
 						..
 					})] if ident_eq!(obj_set_proto, "setPrototypeOf") && ident_eq!(obj_get_proto, "getPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) => match &mut call_args[..] {
-						[ExprOrSpread { expr: box Expr::Ident(ret_arg), .. }] if ident_eq!(ret_arg, param) => match &mut inner_params[..] {
+						[ExprOrSpread {
+							expr: box Expr::Ident(ret_arg),
+							spread: Option::None,
+						}] if ident_eq!(ret_arg, param) => match &mut inner_params[..] {
 							[Param { pat: Pat::Ident(inner_param), .. }] => match &mut inner_body[..] {
 								[Stmt::Return(ReturnStmt {
 									arg: Option::Some(box Expr::Bin(BinExpr {
@@ -93,7 +96,7 @@ impl TransformWebpackVisitor<'_, '_> {
 								})] if ident_eq!(obj, inner_param) && ident_eq!(obj_proto, "__proto__") && ident_eq!(obj_get_proto, "getPrototypeOf") => match &mut inner_ret_args[..] {
 									[ExprOrSpread {
 										expr: box Expr::Ident(inner_ret_arg),
-										..
+										spread: Option::None,
 									}] if ident_eq!(inner_ret_arg, inner_param) => {
 										add_to_rename_self!(self, "_getPrototypeOf", fn_name, FN_NAME, true);
 										add_to_rename_self!(self, "_getPrototypeOf-param0", param, PARAM_0, true);
