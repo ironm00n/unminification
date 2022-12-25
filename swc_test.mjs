@@ -12,7 +12,7 @@ await cmd(
   `[${c.CYAN}swc-test${c.RESET}]`,
   "yarn",
   ["swc", "src/current", "./src/current", "--out-dir", "swc_dev/test-out/"],
-  true
+  // true
 );
 console.timeEnd("swc_test-compile");
 
