@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, any_true, ident_eq, opt_paren, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_true, opt_paren, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_defineProperty";
 const PARAM_0: &str = "obj";
@@ -87,15 +87,15 @@ impl TransformWebpackVisitor<'_, '_> {
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 								key: PropName::Ident(enumerable_key),
-								value: box any_true!(),
+								value: box is_true!(),
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 								key: PropName::Ident(configurable_key),
-								value: box any_true!(),
+								value: box is_true!(),
 								..
 							})), PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
 								key: PropName::Ident(writable_key),
-								value: box any_true!(),
+								value: box is_true!(),
 								..
 							}))] if ident_eq!(value_key, "value") && ident_eq!(enumerable_key, "enumerable") && ident_eq!(configurable_key, "configurable") && ident_eq!(writable_key, "writable") && ident_eq!(value_val, value_param) => {
 								add_to_rename_self!(self, "_defineProperty", fn_name, FN_NAME, true);

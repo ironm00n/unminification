@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, any_false, any_true, ident_eq, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_false, is_true, word_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_defineProperties";
 const PARAM_0: &str = "target";
@@ -92,7 +92,7 @@ impl TransformWebpackVisitor<'_, '_> {
 														prop: MemberProp::Ident(stmt_1_right_left_prop),
 														..
 													}),
-													right: box any_false!(),
+													right: box is_false!(),
 													..
 												}),
 												..
@@ -106,7 +106,7 @@ impl TransformWebpackVisitor<'_, '_> {
 													prop: MemberProp::Ident(stmt_2_left_prop),
 													..
 												}))),
-												right: box any_true!(),
+												right: box is_true!(),
 												..
 											}),
 											..
@@ -127,7 +127,7 @@ impl TransformWebpackVisitor<'_, '_> {
 															prop: MemberProp::Ident(stmt_3_right_prop),
 															..
 														}))),
-														right: box any_true!(),
+														right: box is_true!(),
 														..
 													}),
 													..

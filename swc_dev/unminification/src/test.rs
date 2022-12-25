@@ -138,37 +138,37 @@ test!(
 			};
 			return e(t);
 		}
-		function t(e, r) {
+		function t(e, n) {
 			t = Object.setPrototypeOf || function(e, t) {
 				e.__proto__ = t;
 				return e;
 			};
-			return t(e, r);
+			return t(e, n);
 		}
-		function r(e, t) {
+		function n(e, t) {
 			if (!(e instanceof t)) throw new TypeError("Cannot call a class as a function");
 		}
-		function n(e, t, r) {
+		function r(e, t, n) {
 			t in e ? Object.defineProperty(e, t, {
-				value: r,
+				value: n,
 				enumerable: true,
 				configurable: true,
 				writable: true
-			}) : e[t] = r;
+			}) : e[t] = n;
 			return e;
 		}
 		function o(e, t) {
 			(null == t || t > e.length) && (t = e.length);
-			for(var r = 0, n = new Array(t); r < t; r++)n[r] = e[r];
-			return n;
+			for(var n = 0, r = new Array(t); n < t; n++)r[n] = e[n];
+			return r;
 		}
 		function u(e, t) {
-			for(var r = 0; r < t.length; r++){
-				var n = t[r];
-				n.enumerable = n.enumerable || false;
-				n.configurable = true;
-				"value" in n && (n.writable = true);
-				Object.defineProperty(e, n.key, n);
+			for(var n = 0; n < t.length; n++){
+				var r = t[n];
+				r.enumerable = r.enumerable || false;
+				r.configurable = true;
+				"value" in r && (r.writable = true);
+				Object.defineProperty(e, r.key, r);
 			}
 		}
 		var c = function(e) {
@@ -176,26 +176,29 @@ test!(
 		};
 		function f(e) {
 			for(var t = 1; t < arguments.length; t++){
-				var r = null != arguments[t] ? arguments[t] : {}, o = Object.keys(r);
-				"function" == typeof Object.getOwnPropertySymbols && (o = o.concat(Object.getOwnPropertySymbols(r).filter(function(e) {
-					return Object.getOwnPropertyDescriptor(r, e).enumerable;
+				var n = null != arguments[t] ? arguments[t] : {}, o = Object.keys(n);
+				"function" == typeof Object.getOwnPropertySymbols && (o = o.concat(Object.getOwnPropertySymbols(n).filter(function(e) {
+					return Object.getOwnPropertyDescriptor(n, e).enumerable;
 				})));
 				o.forEach(function(t) {
-					n(e, t, r[t]);
+					r(e, t, n[t]);
 				});
 			}
 			return e;
 		}
-		function a(e, t, r, n, o, u, c) {
+		function i(e, t, n, r, o, u, c) {
 			try {
-				var f = e[u](c), a = f.value;
-			} catch (l) {
-				r(l);
+				var f = e[u](c), i = f.value;
+			} catch (a) {
+				n(a);
 				return;
 			}
-			f.done ? t(a) : Promise.resolve(a).then(n, o);
+			f.done ? t(i) : Promise.resolve(i).then(r, o);
 		}
-		
+		function a(e) {
+			if (undefined === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+			return e;
+		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -261,6 +264,10 @@ test!(
 				return;
 			}
 			info.done ? resolve(value) : Promise.resolve(value).then(_next, _throw);
+		}
+		function _assertThisInitialized(self) {
+			if (undefined === self) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+			return self;
 		}
 	}}]);"#
 );

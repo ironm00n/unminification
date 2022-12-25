@@ -6,6 +6,7 @@ use swc_core::ecma::{
 };
 
 pub(crate) mod _array_like_to_array;
+pub(crate) mod _assert_this_initialized;
 pub(crate) mod _async_generator_step;
 pub(crate) mod _class_call_check;
 pub(crate) mod _define_properties;
@@ -67,7 +68,7 @@ macro_rules! word_eq {
 }
 
 #[macro_export]
-macro_rules! any_true {
+macro_rules! is_true {
 	() => {
 		Expr::Lit(Lit::Bool(Bool { value: true, .. }))
 			| Expr::Unary(UnaryExpr {
@@ -79,12 +80,24 @@ macro_rules! any_true {
 }
 
 #[macro_export]
-macro_rules! any_false {
+macro_rules! is_false {
 	() => {
 		Expr::Lit(Lit::Bool(Bool { value: false, .. }))
 			| Expr::Unary(UnaryExpr {
 				op: op!("!"),
 				arg: box Expr::Lit(Lit::Num(Number { value: 1.0, .. })),
+				..
+			})
+	};
+}
+
+#[macro_export]
+macro_rules! is_undefined {
+	() => {
+		Expr::Ident(Ident { sym: js_word!("undefined"), .. })
+			| Expr::Unary(UnaryExpr {
+				op: op!("void"),
+				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
 				..
 			})
 	};
@@ -114,6 +127,9 @@ impl TransformWebpackVisitor<'_, '_> {
 			return;
 		}
 		if self._async_generator_step(e) {
+			return;
+		}
+		if self._assert_this_initialized(e) {
 			return;
 		}
 	}
@@ -249,6 +265,8 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 						441143.0 => Option::Some("invariant"),
 						757987.0 => Option::Some("Tooltip"),
 						191940.0 => Option::Some("Styling"), // not sure what to call this
+
+						776319.0 => Option::Some("ClipboardUtils"),
 						_ => Option::None,
 					};
 

@@ -3,7 +3,7 @@ use swc_core::ecma::{
 	atoms::{js_word, JsWord},
 };
 
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, word_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_classCallCheck";
 const PARAM_0: &str = "instance";
@@ -55,7 +55,7 @@ impl TransformWebpackVisitor<'_, '_> {
 						[ExprOrSpread {
 							expr: box Expr::Lit(Lit::Str(Str { value, .. })),
 							spread: Option::None,
-						}] if value.to_string() == "Cannot call a class as a function" => {
+						}] if word_eq!(value, "Cannot call a class as a function") => {
 							add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME, true);
 							add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0, true);
 							add_to_rename_self!(self, "_classCallCheck-param1", constructor_param, PARAM_1, true);
