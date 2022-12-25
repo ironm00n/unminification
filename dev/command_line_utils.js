@@ -12,13 +12,17 @@ exports.cmd = function cmd(prefix, command, args, ignore = false) {
   return new Promise((resolve, reject) => {
     const thing = spawn(command, args, { stdio: ignore ? "ignore" : "pipe" });
 
-    if (!ignore) {
+    if (!ignore && thing.stdout && thing.stderr) {
       thing.stdout.on("data", (data) => {
-        process.stdout.write(`${prefix} ${data}`);
+        const tmp = `${data}`;
+        const lines = tmp.endsWith("\n") ? tmp.slice(0, -1).split("\n") : tmp.split("\n");
+        process.stdout.write(`${lines.map((line) => `${prefix} ${line}`).join("\n")}\n`);
       });
 
       thing.stderr.on("data", (data) => {
-        process.stderr.write(`${prefix} ${data}`);
+        const tmp = `${data}`;
+        const lines = tmp.endsWith("\n") ? tmp.slice(0, -1).split("\n") : tmp.split("\n");
+        process.stderr.write(`${lines.map((line) => `${prefix} ${line}`).join("\n")}\n`);
       });
     }
 

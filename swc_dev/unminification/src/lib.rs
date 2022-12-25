@@ -84,12 +84,13 @@ impl TransformVisitor {
 						}), ..] => {
 							for prop in &mut obj.props {
 								if let PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-									key: PropName::Num(_),
+									key: PropName::Num(Number { value: mod_val, .. }),
 									value: box fn_expr @ (Expr::Arrow(_) | Expr::Fn(_)),
 									..
 								})) = prop
 								{
 									let mut map = TransformWebpackVisitor {
+										module: *mod_val,
 										rename: &mut AHashMap::default(),
 										ids: &mut vec![],
 									};
@@ -229,6 +230,7 @@ impl VisitMut for TransformVisitor {
 }
 
 pub struct TransformWebpackVisitor<'a, 'b> {
+	pub module: f64,
 	pub rename: &'a mut AHashMap<Id, JsWord>,
 	pub ids: &'b mut Vec<Id>,
 }
