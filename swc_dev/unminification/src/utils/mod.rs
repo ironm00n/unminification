@@ -6,6 +6,7 @@ use swc_core::ecma::{
 };
 
 pub(crate) mod _array_like_to_array;
+pub(crate) mod _async_generator_step;
 pub(crate) mod _class_call_check;
 pub(crate) mod _define_properties;
 pub(crate) mod _define_property;
@@ -110,6 +111,9 @@ impl TransformWebpackVisitor<'_, '_> {
 			return;
 		}
 		if self._object_spread(e) {
+			return;
+		}
+		if self._async_generator_step(e) {
 			return;
 		}
 	}

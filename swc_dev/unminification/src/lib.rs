@@ -416,6 +416,16 @@ test!(
 			}
 			return e;
 		}
+		function a(e, t, r, n, o, u, c) {
+			try {
+				var f = e[u](c), a = f.value;
+			} catch (l) {
+				r(l);
+				return;
+			}
+			f.done ? t(a) : Promise.resolve(a).then(n, o);
+		}
+		
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -471,6 +481,16 @@ test!(
 				});
 			}
 			return target;
+		}
+		function _asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
+			try {
+				var info = gen[key](arg),
+					value = info.value;
+			} catch (error) {
+				reject(error);
+				return;
+			}
+			info.done ? resolve(value) : Promise.resolve(value).then(_next, _throw);
 		}
 	}}]);"#
 );
