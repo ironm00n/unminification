@@ -28,7 +28,7 @@ const testOutPaths = (await getNestedFiles(`swc_dev/test-out`))
   .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
   .sort((a, b) => (a.includes("current") ? -1 : 1));
 
-// await prettierAll(testOutPaths);
-// console.timeEnd("swc_test-format");
+await prettierAll(testOutPaths);
+console.timeEnd("swc_test-format");
 
 console.timeEnd("swc_test");
