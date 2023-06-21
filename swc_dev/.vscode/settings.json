@@ -1,0 +1,14 @@
+{
+  "editor.suggest.showWords": false,
+  "editor.colorDecorators": true,
+  "editor.suggest.filterGraceful": true,
+  "editor.suggest.localityBonus": false,
+  "editor.suggest.preview": true,
+  "[javascript]": {
+    "editor.bracketPairColorization.enabled": false
+  },
+  "github.copilot.enable": {
+    "javascript": false
+  },
+  "cSpell.enabledLanguageIds": ["!text", "!typescript", "!typescriptreact"]
+}

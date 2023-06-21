@@ -10,9 +10,13 @@ await cmd(``, "yarn", ["rimraf", "dist"]);
 
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
 
-const files = (await getNestedFiles("./src"))
+const files = ([...(await getNestedFiles("./src/current")), ...(await getNestedFiles("./src/other")) ])
   .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-  .sort((a, b) => (a.includes("current") ? -1 : 1));
+  .sort((a, b) => {
+    if ((a.includes('current') ===b.includes('current'))) return 0
+    if (a.includes('current')) return 1;
+    return -1;
+  });
 
 await transpileQueue(files);
 

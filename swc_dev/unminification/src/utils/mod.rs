@@ -529,7 +529,9 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 						210854.0 => Some("GuildMemberRequesterStore"),
 						212218.0 => Some("GuildMemberStore"),
 						179468.0 => Some("GuildNSFWAgreeStore"),
-						653772.0 => Some("GuildStore"),
+						
+						// 653772.0 => Some("GuildStore"), 
+						567403.0 => Some("GuildStore"), // 6/20/23
 						835279.0 => Some("GuildSubscriptionsStore"),
 						243256.0 => Some("GuildVerificationStore"),
 						839362.0 => Some("HookErrorStore"),

@@ -8,7 +8,7 @@ use swc_core::{
 		ast::*,
 		atoms::{js_word, JsWord},
 		transforms::base::hygiene::rename,
-		visit::{as_folder, FoldWith, VisitMut, VisitMutWith},
+		visit::{as_folder, noop_visit_mut_type, FoldWith, VisitMut, VisitMutWith},
 	},
 	plugin::{plugin_transform, proxies::TransformPluginProgramMetadata},
 };
@@ -21,6 +21,130 @@ const ARG_1: &str = "exports";
 const ARG_2: &str = "require";
 
 pub struct TransformVisitor;
+
+// see https://rustdoc.swc.rs/swc_ecma_visit/trait.VisitMut.html
+impl VisitMut for TransformVisitor {
+	noop_visit_mut_type!();
+
+	/// !0     -> true  <br/>
+	/// !1     -> false <br/>
+	/// void 0 -> undefined
+	#[allow(illegal_floating_point_literal_pattern)]
+	fn visit_mut_expr(&mut self, expr: &mut Expr) {
+		match expr {
+			// `!0` or `!1` -> `true` or `false`
+			Expr::Unary(UnaryExpr {
+				op: op!("!"),
+				arg: box Expr::Lit(Lit::Num(ref num_lit @ Number { value: 0.0 | 1.0, .. })),
+				..
+			}) => {
+				*expr = Expr::Lit(Lit::Bool(Bool {
+					span: DUMMY_SP,
+					value: num_lit.value == 0.0,
+				}));
+			}
+
+			// `void 0` -> `undefined`
+			Expr::Unary(UnaryExpr {
+				op: op!("void"),
+				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+				..
+			}) => {
+				*expr = Expr::Ident(Ident::new(js_word!("undefined"), DUMMY_SP));
+			}
+
+			// `1/0` or `-1/0` -> `Infinity` or `-Infinity`
+			Expr::Bin(binary @ BinExpr { op: op!("/"), .. }) => {
+				let mut negative = false;
+
+				let num_left = match &*binary.left {
+					Expr::Lit(Lit::Num(num_lit)) => num_lit,
+					Expr::Unary(UnaryExpr {
+						op: op!(unary, "-"),
+						arg: box Expr::Lit(Lit::Num(num_lit)),
+						..
+					}) => {
+						negative = true;
+						num_lit
+					}
+					_ => return,
+				};
+
+				let num_right = match binary.right.as_lit() {
+					Some(Lit::Num(num_lit)) => num_lit,
+					_ => return,
+				};
+
+				if num_left.value == 1.0 && num_right.value == 0.0 {
+					let infinity = Expr::Ident(Ident::new(js_word!("Infinity"), DUMMY_SP));
+
+					if negative {
+						*expr = Expr::Unary(UnaryExpr {
+							span: DUMMY_SP,
+							op: op!(unary, "-"),
+							arg: Box::new(infinity),
+						})
+					} else {
+						*expr = infinity;
+					}
+				}
+			}
+			_ => {}
+		};
+
+		expr.visit_mut_children_with(self);
+	}
+
+	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {
+		module_item.visit_mut_children_with(self);
+
+		self.rename_module_params(module_item);
+	}
+
+	fn visit_mut_module_items(&mut self, module_items: &mut Vec<ModuleItem>) {
+		module_items.visit_mut_children_with(self);
+
+		let mut stmts_updated = Vec::with_capacity(module_items.len());
+
+		for module_item in module_items.drain(..) {
+			match module_item {
+				ModuleItem::Stmt(Stmt::Expr(ExprStmt {
+					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					..
+				})) => {
+					for expr in seq_exprs {
+						stmts_updated.push(ModuleItem::Stmt(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr })));
+					}
+				}
+				_ => stmts_updated.push(module_item),
+			}
+		}
+
+		*module_items = stmts_updated;
+	}
+
+	fn visit_mut_stmts(&mut self, stmts: &mut Vec<Stmt>) {
+		stmts.visit_mut_children_with(self);
+
+		let mut stmts_updated = Vec::with_capacity(stmts.len());
+
+		for stmt in stmts.drain(..) {
+			match stmt {
+				Stmt::Expr(ExprStmt {
+					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					..
+				}) => {
+					for expr in seq_exprs {
+						stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr }));
+					}
+				}
+				_ => stmts_updated.push(stmt),
+			}
+		}
+
+		*stmts = stmts_updated;
+	}
+}
 
 impl TransformVisitor {
 	/// renames the module params to be (module, exports, require)
@@ -148,84 +272,6 @@ impl TransformVisitor {
 			}
 			_ => {}
 		}
-	}
-}
-
-// see https://rustdoc.swc.rs/swc_ecma_visit/trait.VisitMut.html
-impl VisitMut for TransformVisitor {
-	/// !0     -> true  <br/>
-	/// !1     -> false <br/>
-	/// void 0 -> undefined
-	#[allow(illegal_floating_point_literal_pattern)]
-	fn visit_mut_expr(&mut self, e: &mut Expr) {
-		match e {
-			// `!0` or `!1` -> `true` or `false`
-			Expr::Unary(UnaryExpr {
-				op: op!("!"),
-				arg: box Expr::Lit(Lit::Num(ref num_lit @ Number { value: 0.0 | 1.0, .. })),
-				..
-			}) => {
-				*e = Expr::Lit(Lit::Bool(Bool {
-					span: DUMMY_SP,
-					value: num_lit.value == 0.0,
-				}));
-			}
-
-			// `void 0` -> `undefined`
-			Expr::Unary(UnaryExpr {
-				op: op!("void"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
-				..
-			}) => {
-				*e = Expr::Ident(Ident::new(js_word!("undefined"), DUMMY_SP));
-			}
-
-			// `1/0` or `-1/0` -> `Infinity` or `-Infinity`
-			Expr::Bin(binary @ BinExpr { op: op!("/"), .. }) => {
-				let mut negative = false;
-
-				let num_left = match &*binary.left {
-					Expr::Lit(Lit::Num(num_lit)) => num_lit,
-					Expr::Unary(UnaryExpr {
-						op: op!(unary, "-"),
-						arg: box Expr::Lit(Lit::Num(num_lit)),
-						..
-					}) => {
-						negative = true;
-						num_lit
-					}
-					_ => return,
-				};
-
-				let num_right = match binary.right.as_lit() {
-					Some(Lit::Num(num_lit)) => num_lit,
-					_ => return,
-				};
-
-				if num_left.value == 1.0 && num_right.value == 0.0 {
-					let infinity = Expr::Ident(Ident::new(js_word!("Infinity"), DUMMY_SP));
-
-					if negative {
-						*e = Expr::Unary(UnaryExpr {
-							span: DUMMY_SP,
-							op: op!(unary, "-"),
-							arg: Box::new(infinity),
-						})
-					} else {
-						*e = infinity;
-					}
-				}
-			}
-			_ => {}
-		};
-
-		e.visit_mut_children_with(self);
-	}
-
-	fn visit_mut_module_item(&mut self, e: &mut ModuleItem) {
-		e.visit_mut_children_with(self);
-
-		self.rename_module_params(e);
 	}
 }
 

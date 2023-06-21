@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 lto = true
 
 [dependencies]
-swc_core = { version = "0.44.*", features = ["plugin_transform"] }
+swc_core = { version = "0.44.1", features = ["plugin_transform"] }
 serde = "1"
 tracing = "*"
 

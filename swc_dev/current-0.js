@@ -56,6 +56,18 @@
   completeFunction = (e) => !--e.r && e();
   queueFunction = (e, c) => (e ? e.push(c) : completeFunction(c));
   // asyncModule
+  /**
+   * Creates an async module. The body function must be a async function.
+   * "module.exports" will be decorated with an AsyncModulePromise.
+   * The body function will be called.
+   * To handle async dependencies correctly do this: "([a, b, c] = await handleDependencies([a, b, c]));".
+   * If "hasAwaitAfterDependencies" is truthy, "handleDependencies()" must be called at the end of the body function.
+   * Signature: function(
+   * module: Module,
+   * body: (handleDependencies: (deps: AsyncModulePromise[]) => Promise<any[]> & () => void,
+   * hasAwaitAfterDependencies?: boolean
+   * ) => void
+   */
   __webpack_require__.a = (module, body, hasAwait) => {
     var n,
       o,
@@ -84,8 +96,8 @@
       promise.catch(c);
     };
     module.exports = promise;
-    body((b) => {
-      if (!b) return o();
+    body((deps) => {
+      if (!deps) return o();
       n = ((b) =>
         b.map((b) => {
           if (null !== b && "object" == typeof b) {
@@ -106,7 +118,7 @@
           n[webpackThen] = (e) => completeFunction(e);
           n[webpackExports] = b;
           return n;
-        }))(b);
+        }))(deps);
       var t,
         r,
         i = new Promise((e, d) => {
@@ -953,7 +965,7 @@
           .then((e) => WebAssembly.instantiate(e, a))
           .then((c) => Object.assign(e, c.instance.exports));
   };
-  // publicPath
+  // publicPath -- the bundle public path
   __webpack_require__.p = "/assets/";
   var u,
     p = {

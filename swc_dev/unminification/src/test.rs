@@ -301,3 +301,11 @@ test!(
 		}
 	}]);"#
 );
+
+test!(
+	Default::default(),
+	|_| tr(),
+	sequence_to_expression,
+	r#"a = 1, b = 2;"#, // input
+	r#"a = 1; b = 2;"#  // output
+);
