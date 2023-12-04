@@ -60,6 +60,15 @@ exports.walkSync = function* walkSync(dir) {
 };
 
 /**
+ * 
+ * @param {...string} dirs 
+ * @returns {Promise<string[]>}
+ */
+exports.getNestedFilesMulti = async function getNestedFilesMulti(...dirs) {
+  return (await Promise.all(dirs.map(d => exports.getNestedFiles(d)))).flat()
+}
+
+/**
  * @param {string} dir
  * @returns {Promise<string[]>}
  */

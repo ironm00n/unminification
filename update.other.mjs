@@ -8,30 +8,34 @@ import { colors as c } from "./dev/colors.js";
 import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
 import { babelFull, concurrency, prettier, transpileQueue } from "./update.utils.mjs";
 
-const zero = (await readFile("./dist/current/current-0.js")).toString().split("\n");
+const zero = (await readFile("./dist/current/current-98.js")).toString().split("\n");
 
 /**
  * @type {{name: string, file: string}[]}
  */
 const otherFiles = [];
 
-await cmd(``, "yarn", ["rimraf", "./src/other"]);
+try {
+  await cmd(``, "yarn", ["rimraf", "./src/other"]);
+} catch (error) {
+  console.log(`Couldn't delete old ./src/other ${error}`)
+}
 
 let match1 = false;
 let match2 = false;
 for (const line of zero) {
-  if (line.match(/.\.. = \(.\) =>/)) {
+  if (line.match(/.\.u = function \(e\) \{/)) {
     match1 = true;
-  } else if (line.match(/\s*\({/) && match1) {
+  } else if (line.match(/return {/) && match1) {
     match2 = true;
-  } else if (line.match(/}\[e\] \+ "\.js"\);/)) {
+  } else if (line.match(/}\[e\];/)) {
     break;
   } else if (!(match1 && match2)) {
     match1 = match2 = false;
   }
 
   if (match1 && match2) {
-    const regex = /.*?(\d+): "(\w+)",/;
+    const regex = /.*?(\d+): "(.*)\.js",/;
     const match = line.match(regex);
     if (match) {
       otherFiles.push({
@@ -76,17 +80,17 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
 
   await createFile(other, already ? null : all, res);
 
-  const otherPath = `src/other/${other}`;
-  await babelFull(otherPath);
-  await prettier(`dist${otherPath.substring("src".length)}`);
-  await prettier(otherPath);
+  // const otherPath = `src/other/${other}`;
+  // await babelFull(otherPath);
+  // await prettier(`dist${otherPath.substring("src".length)}`);
+  // await prettier(otherPath);
 
-  if (!already) {
-    const allPath = `src/all/${all}`;
-    await babelFull(allPath);
-    await prettier(`dist${allPath.substring("src".length)}`);
-    await prettier(allPath);
-  }
+  // if (!already) {
+  //   const allPath = `src/all/${all}`;
+  //   await babelFull(allPath);
+  //   await prettier(`dist${allPath.substring("src".length)}`);
+  //   await prettier(allPath);
+  // }
 });
 
 await queue.addAll(promises);
@@ -96,6 +100,6 @@ console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESE
 const filesDistOther = await getNestedFiles("src/other");
 const filesDistAll = await getNestedFiles("src/all");
 
-await Promise.all([transpileQueue(filesDistOther), transpileQueue(filesDistAll)]);
+// await Promise.all([transpileQueue(filesDistOther), transpileQueue(filesDistAll)]);
 
 console.timeEnd("update_other");

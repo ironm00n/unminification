@@ -1,11 +1,11 @@
 {
   "$schema": "https://json.schemastore.org/swcrc",
   "jsc": {
-    "target": "es2022",
+    "target": "esnext",
     "preserveAllComments": true,
     "experimental": {
       "plugins": [
-        ["/home/ironmoon/code/discord-files/swc_dev/unminification/target/wasm32-wasi/release/unminification.wasm", {}]
+        ["/home/ironmoon/projects/discord-files/swc_dev/unminification/target/wasm32-wasi/release/unminification.wasm", {}]
       ]
     }
   },

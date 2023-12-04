@@ -51,19 +51,21 @@ impl TransformWebpackVisitor<'_, '_> {
 								args: def_prop_args,
 								..
 							}),
-							alt: opt_paren!(box Expr::Assign(AssignExpr {
-								op: op!("="),
-								left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(alt_obj),
-									prop: MemberProp::Computed(ComputedPropName {
-										expr: box Expr::Ident(alt_comp_prop),
+							alt: opt_paren!(
+								box Expr::Assign(AssignExpr {
+									op: op!("="),
+									left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+										obj: box Expr::Ident(alt_obj),
+										prop: MemberProp::Computed(ComputedPropName {
+											expr: box Expr::Ident(alt_comp_prop),
+											..
+										}),
 										..
-									}),
+									}))),
+									right: box Expr::Ident(alt_right),
 									..
-								}))),
-								right: box Expr::Ident(alt_right),
-								..
-							})),
+								})
+							),
 							..
 						}),
 						..

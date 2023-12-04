@@ -222,14 +222,16 @@ impl TransformWebpackVisitor<'_, '_> {
 							spread: Option::None,
 						}] if ident_eq!(stmt_1_right_expr_args_0_callee_obj_args_0, source_var) => match &mut stmt_1_right_expr_args_0_args[..] {
 							[ExprOrSpread {
-								expr: opt_paren!(box Expr::Fn(FnExpr {
-									ident: Option::None,
-									function: box Function {
-										params: cb_0_params,
-										body: Option::Some(BlockStmt { stmts: cb_0_stmts, .. }),
-										..
-									},
-								})),
+								expr: opt_paren!(
+									box Expr::Fn(FnExpr {
+										ident: Option::None,
+										function: box Function {
+											params: cb_0_params,
+											body: Option::Some(BlockStmt { stmts: cb_0_stmts, .. }),
+											..
+										},
+									})
+								),
 								spread: Option::None,
 							}] => match &mut cb_0_params[..] {
 								[Param { pat: Pat::Ident(cb_0_param_sym), .. }] => match &mut cb_0_stmts[..] {
@@ -281,14 +283,16 @@ impl TransformWebpackVisitor<'_, '_> {
 			}] if ident_eq!(cb_0_stmt_0_arg_obj_args_0, source_var) && ident_eq!(cb_0_stmt_0_arg_obj_args_1, cb_0_param_sym) => {
 				match &mut stmt_2_expr_args[..] {
 					[ExprOrSpread {
-						expr: opt_paren!(box Expr::Fn(FnExpr {
-							ident: Option::None,
-							function: box Function {
-								params: cb_1_params,
-								body: Option::Some(BlockStmt { stmts: cb_1_stmts, .. }),
-								..
-							},
-						})),
+						expr: opt_paren!(
+							box Expr::Fn(FnExpr {
+								ident: Option::None,
+								function: box Function {
+									params: cb_1_params,
+									body: Option::Some(BlockStmt { stmts: cb_1_stmts, .. }),
+									..
+								},
+							})
+						),
 						spread: Option::None,
 					}] => match &mut cb_1_params[..] {
 						[Param { pat: Pat::Ident(cb_1_param_key), .. }] => match &mut cb_1_stmts[..] {

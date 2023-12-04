@@ -115,9 +115,18 @@ export async function transpileQueue(files) {
   await queue.addAll(promises);
 }
 
+export async function swc($in, out) {
+  return cmd(
+    `${c.CYAN}swc      ${c.GRAY}»${c.RESET}`,
+    "yarn",
+    ["swc", $in, "--out-dir", out],
+  );
+}
+
 /**
  * @param {string} $in
  * @param {string} out
+ * @deprecated use swc
  */
 export async function babel($in, out) {
   return cmd(`${c.CYAN}babel    ${c.GRAY}»${c.RESET}`, "node_modules/.bin/babel", [$in, "--out-dir", out]);
