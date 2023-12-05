@@ -9,12 +9,14 @@ const FN_NAME: &str = "_classCallCheck";
 const PARAM_0: &str = "instance";
 const PARAM_1: &str = "Constructor";
 
-// function _classCallCheck(instance, Constructor) {
-// 	if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+// function _createClass(Constructor, protoProps, staticProps) {
+// 	if (protoProps) _defineProperties(Constructor.prototype, protoProps);
+// 	if (staticProps) _defineProperties(Constructor, staticProps);
+// 	return Constructor;
 // }
 
 impl TransformWebpackVisitor<'_, '_> {
-	pub fn _class_call_check(&mut self, e: &mut FnDecl) -> bool {
+	pub fn _create_class(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
 				ident: fn_name,
@@ -25,8 +27,12 @@ impl TransformWebpackVisitor<'_, '_> {
 				},
 				..
 			} => match &mut params[..] {
-				[Param { pat: Pat::Ident(instance_param), .. }, Param {
+				[Param {
 					pat: Pat::Ident(constructor_param), ..
+				}, Param {
+					pat: Pat::Ident(proto_props_param), ..
+				}, Param {
+					pat: Pat::Ident(static_props_param), ..
 				}] => match &mut stmts[..] {
 					[Stmt::If(IfStmt {
 						test: box Expr::Unary(UnaryExpr {
