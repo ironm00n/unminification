@@ -1,13 +1,13 @@
 // @ts-check
-import { colors as c } from "./dev/colors.js";
-import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+import { colors as c } from "../dev/colors.js";
+import { cmd, getNestedFiles } from "../dev/command_line_utils.js";
 import { download, downloadInline, folder, getDiscord, getUrls, prettierAll, transpileQueue } from "./update.utils.mjs";
 
 console.time("update_normal");
 
 console.log(`${c.BRIGHT_MAGENTA} Removing old current directory...${c.RESET}`);
 
-await Promise.all([
+await Promise.allSettled([
   cmd(`[${c.BRIGHT_RED}remove src/current${c.RESET}]`, "yarn", ["rimraf", "src/current"]),
   cmd(`[${c.BRIGHT_YELLOW}remove dist/current${c.RESET}]`, "yarn", ["rimraf", "dist/current"]),
 ]);
@@ -15,6 +15,8 @@ await Promise.all([
 console.log(`${c.BRIGHT_MAGENTA} Downloading new files...${c.RESET}`);
 
 const discord = await getDiscord();
+
+// console.dir(discord)
 
 const urls = await getUrls(discord);
 await download(urls);

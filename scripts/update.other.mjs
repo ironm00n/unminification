@@ -4,8 +4,8 @@ console.time("update_other");
 
 import { mkdir, readFile, writeFile } from "fs/promises";
 import PQueue from "p-queue";
-import { colors as c } from "./dev/colors.js";
-import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+import { colors as c } from "../dev/colors.js";
+import { cmd, getNestedFiles } from "../dev/command_line_utils.js";
 import { babelFull, concurrency, prettier, transpileQueue } from "./update.utils.mjs";
 
 const zero = (await readFile("./dist/current/current-98.js")).toString().split("\n");

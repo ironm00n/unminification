@@ -1,6 +1,6 @@
 // @ts-check
-import { colors as c } from "./dev/colors.js";
-import { cmd, getNestedFiles } from "./dev/command_line_utils.js";
+import { colors as c } from "../dev/colors.js";
+import { cmd, getNestedFiles } from "../dev/command_line_utils.js";
 import { prettierAll } from "./update.utils.mjs";
 
 console.time("swc_test");

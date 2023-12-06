@@ -1,6 +1,6 @@
 // @ts-check
 import fs from "fs/promises";
-import { getNestedFilesMulti } from "./dev/command_line_utils.js";
+import { getNestedFilesMulti } from "../dev/command_line_utils.js";
 
 const files = await getNestedFilesMulti("./dist/current/", "./dist/other/");
 

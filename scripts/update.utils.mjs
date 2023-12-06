@@ -2,8 +2,8 @@
 import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
 import PQueue from "p-queue";
-import { colors as c } from "./dev/colors.js";
-import { cmd } from "./dev/command_line_utils.js";
+import { colors as c } from "../dev/colors.js";
+import { cmd } from "../dev/command_line_utils.js";
 
 export const concurrency = 10;
 
@@ -18,7 +18,7 @@ export async function getDiscord() {
  * @param {HTMLElement} root
  */
 export async function getUrls(root) {
-  return [
+  const urls = [
     ...root
       .getElementsByTagName("script")
       .filter((link) => link.attributes.src)
@@ -27,7 +27,9 @@ export async function getUrls(root) {
       .getElementsByTagName("link")
       .filter((link) => link.attributes.rel === "prefetch" && link.attributes.as === "script" && link.attributes.href)
       .map((link) => link.attributes.href),
-  ].filter((url) => url.startsWith("/assets/"));
+  ];
+
+  return urls.filter((url) => url.startsWith("/assets/"));
 }
 
 /**
@@ -76,7 +78,14 @@ export async function download(urls) {
     const res = await fetch(`https://canary.discord.com${url}`).then((r) => r.text());
 
     const archive = url.substring("/assets/".length);
-    const current = `current-${urls.indexOf(url)}.js`;
+    const current = (() => {
+      const first = url.split(".")[0].replace("/assets/", "");
+
+      console.log(first);
+
+      if (["app", "sentry", "shared", "web"].includes(first)) return `current-${first}.js`;
+      else return `current-${urls.indexOf(url)}.js`;
+    })();
 
     await createFile(archive, current, res);
   });
@@ -116,11 +125,7 @@ export async function transpileQueue(files) {
 }
 
 export async function swc($in, out) {
-  return cmd(
-    `${c.CYAN}swc      ${c.GRAY}»${c.RESET}`,
-    "yarn",
-    ["swc", $in, "--out-dir", out],
-  );
+  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET}`, "yarn", ["swc", $in, "--out-dir", out]);
 }
 
 /**
