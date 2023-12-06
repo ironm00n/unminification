@@ -1,14 +1,10 @@
 // @ts-check
 import fs from "fs/promises";
-import { getNestedFilesMulti } from "../dev/command_line_utils.js";
+import { getNestedFilesMulti } from "../dev/command_line_utils.mjs";
 
 const files = await getNestedFilesMulti("./dist/current/", "./dist/other/");
 
-console.log(files.length)
-
-/**
- * @type {Record<number, number>}
- */
+/** @type {Record<number, number>} */
 const modules = {};
 
 const regex = /require1?\("?(\d+)"?\)/g;
@@ -16,7 +12,8 @@ const regex = /require1?\("?(\d+)"?\)/g;
 for (const file of files) {
   const contents = (await fs.readFile(file)).toString();
 
-  let match;
+  /** @type {RegExpExecArray | null} */
+  let match = null;
   while ((match = regex.exec(contents)) !== null) {
     const module = match[1];
     if (!modules[module]) {
@@ -28,4 +25,4 @@ for (const file of files) {
 
 const modulesArray = Object.entries(modules).sort((a, b) => b[1] - a[1]);
 
-console.dir(modulesArray);
+console.dir(modulesArray, { maxArrayLength: 200 });

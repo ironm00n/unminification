@@ -2,8 +2,8 @@
 import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
 import PQueue from "p-queue";
-import { colors as c } from "../dev/colors.js";
-import { cmd } from "../dev/command_line_utils.js";
+import { colors as c } from "./colors.mjs";
+import { cmd, getNestedFilesMulti } from "./command_line_utils.mjs";
 
 export const concurrency = 10;
 
@@ -81,7 +81,7 @@ export async function download(urls) {
     const current = (() => {
       const first = url.split(".")[0].replace("/assets/", "");
 
-      console.log(first);
+      // console.log(first);
 
       if (["app", "sentry", "shared", "web"].includes(first)) return `current-${first}.js`;
       else return `current-${urls.indexOf(url)}.js`;
@@ -111,37 +111,29 @@ export async function createFile(archiveName, currentName, content) {
 }
 
 /**
- * @param {string[]} files
+ * Transpiles all the files in the path, and formats them using a queue to make it quicker
+ * @param {string[]} paths
  */
-export async function transpileQueue(files) {
-  const queue = new PQueue({ concurrency });
+export async function transpile(...paths) {
+  console.time("transpile_swc");
 
-  const promises = files.map((path) => async () => {
-    await babel(path, `dist${path.substring("src".length, path.lastIndexOf("/"))}`);
-    await prettier(`dist${path.substring("src".length)}`);
-  });
+  // no need to queue swc, it is fast enough on its own
+  await Promise.all(paths.map((path) => swc(path, "dist")));
 
-  await queue.addAll(promises);
-}
+  console.timeEnd("transpile_swc");
 
-export async function swc($in, out) {
-  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET}`, "yarn", ["swc", $in, "--out-dir", out]);
+  const src_files = await getNestedFilesMulti(...paths);
+  const dist_files = await getNestedFilesMulti(...paths.map((p) => p.replace("src/", "dist/")));
+
+  await prettierAll([...dist_files, ...src_files]);
 }
 
 /**
  * @param {string} $in
  * @param {string} out
- * @deprecated use swc
  */
-export async function babel($in, out) {
-  return cmd(`${c.CYAN}babel    ${c.GRAY}»${c.RESET}`, "node_modules/.bin/babel", [$in, "--out-dir", out]);
-}
-
-/**
- * @param {string} $in
- */
-export async function babelFull($in) {
-  return babel($in, `dist${$in.substring("src".length, $in.lastIndexOf("/"))}`);
+export async function swc($in, out) {
+  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET} ${c.GREEN}[${$in}]${c.RESET} `, "yarn", ["swc", $in, "--out-dir", out]);
 }
 
 /**

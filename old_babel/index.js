@@ -11,7 +11,7 @@ exports.log = log;
 
 const t = require("@babel/types");
 const helperFunctions = require("./functions/index.js");
-const { rename } = require("./utils");
+const { rename } = require("./utils.js");
 
 const reserved = [
   "abstract",
