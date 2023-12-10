@@ -1,5 +1,3 @@
-// [ '599110', 743 ],
-// [ '469563', 658 ],
 // [ '42203', 650 ],
 // [ '917351', 638 ],
 // [ '305961', 627 ],
@@ -102,14 +100,53 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"70102" => None,                        // 899 -> Never assigned to a variable
 		"697218" => Some("UserStore"),          // 880
 		"669491" => Some("$themeColors"),       // 814 / Styling
+		"599110" => Some("Analytics"),          // 743
+		"469563" => Some("Icons"),              // 658
 
 		"893346" => Some("Dispatcher"),
 
-		"716241" => Some("Analytics"),
+		"716241" => Some("AnalyticsMetadata"),
 
 		"463483" => Some("Assert"), // custom
 
 		"839309" => Some("bignum"),
+
+		"811022" => Some("Logger"),
+
+		"120082" => Some("ActionLogger"),
+		"103723" => Some("VideoSpinner"),
+
+		// things with named loggers (new Logger.default("...")), dup: 988721, 546206
+		"40566" => Some("MessageRoundtripTrackerStore"),
+		"327037" => Some("UserProfileModalActionCreators"),
+		"557562" => Some("InventoryUtils"),
+		"88313" => Some("VideoHealthManager"),
+		"920363" => Some("ConnectionEventFramerateReducer"),
+		// "784343" => Some("Connection"),
+		"785347" => Some("SpeedTester"),
+		"741397" => Some("MediaEngineNative"),
+		"340346" => Some("RenderingContextWebGL"),
+		"832359" => Some("DirectVideo"),
+		// "657869"=>Some("Output"),
+		// "560550"=>Some("Connection"),
+		// "324304"=>Some("Output"),
+		"760014" => Some("PeerConnection"),
+		// 588446 ?? SPD
+		"779791" => Some("UnifiedConnection"),
+		"551079" => Some("MediaEngineWebRTC"),
+		"872507" => Some("ProcessUtilsElectron"),
+		"30773" => Some("Runtime"),
+		// 872173 ?? something proto class
+		"447038" => Some("MemberSafetyStoreActionCreatorsV2"), // not positive this is correct
+		"890747" => Some("uploadRtcLogFiles"),
+		"127421" => Some("MemberSafetyElasticSearch"),
+		"225982" => Some("MemberSafetyGuildMemberSearchActionCreators"),
+		"219115" => Some("MemberSafetySearchManagerV2"),
+		"341329" => Some("MessageManager"),
+		"648387" => Some("tempFiles"),
+		"488507" => Some("OverlayUsageStatsManager"),
+		"981112" => Some("CloudUploaderBase"),
+		"813071" => Some("ErrorBoundary"),
 
 		/* Anything with a `displayName` set to a string literal */
 		"129334" => Some("GeneratorFunction"),
