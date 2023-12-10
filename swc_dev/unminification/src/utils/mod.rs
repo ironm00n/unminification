@@ -1,4 +1,4 @@
-use crate::{TransformWebpackVisitor, ident_eq};
+use crate::{ident_eq, TransformWebpackVisitor};
 use map_module_name::map_module_name;
 use swc_core::ecma::{
 	ast::*,
@@ -123,7 +123,8 @@ impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
 				op: op!("="),
 				left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: ref to_rename, .. })),
 				right: box Expr::Member(MemberExpr {
-					obj: /* box Expr::Member(_) | */ box Expr::Ident(_) | box Expr::This(_),
+					/* box Expr::Member(_) | */
+					obj: box Expr::Ident(_) | box Expr::This(_),
 					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
 					..
 				}),
@@ -131,6 +132,52 @@ impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
 			}) if sym_prop_name.to_string() != "undefined" && sym_prop_name.to_string() != "null" && to_rename.sym.to_string().len() < 3 => {
 				add_to_rename!("destructure-assign", to_rename, sym_prop_name);
 			}
+
+			// require.d(exports, { ... })
+			Expr::Call(CallExpr {
+				callee: Callee::Expr(box Expr::Member(MemberExpr {
+					obj: box Expr::Ident(Ident { sym: require_sym, .. }),
+					prop: MemberProp::Ident(d_ident),
+					..
+				})),
+				args,
+				..
+			}) if self.ids.lock().unwrap().len() == 3 && require_sym.to_string() == self.ids.lock().unwrap()[2].0.to_string() && ident_eq!(d_ident, "d") => match &mut args[..] {
+				[ExprOrSpread {
+					expr: box Expr::Ident(Ident { sym: exports_sym, .. }),
+					..
+				}, ExprOrSpread {
+					expr: box Expr::Object(ObjectLit { props, .. }),
+					..
+				}] if exports_sym.to_string() == self.ids.lock().unwrap()[1].0.to_string() => {
+					for prop in props {
+						match prop {
+							PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
+								key: PropName::Ident(Ident { sym: ref export_name_ident, .. }),
+								value: box Expr::Fn(FnExpr {
+									function: box Function {
+										params: func_params,
+										body: Some(BlockStmt { stmts: func_stmts, .. }),
+										..
+									},
+									..
+								}),
+							})) if func_params.len() == 0 => match &mut func_stmts[..] {
+								[Stmt::Return(ReturnStmt {
+									arg: Some(box Expr::Ident(from_ident)),
+									..
+								})] => {
+									add_to_rename!("require.d", from_ident, export_name_ident);
+								}
+								_ => {}
+							},
+							_ => {}
+						}
+					}
+				}
+				_ => {}
+			},
+
 			_ => {}
 		}
 	}
@@ -224,6 +271,7 @@ impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
 				_ => {}
 			},
 
+			// let { foo: foo_bar } = bar;
 			VarDeclarator {
 				name: Pat::Object(ObjectPat { props, .. }),
 				init: Option::Some(box Expr::Ident(init_ident)),
@@ -233,7 +281,11 @@ impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
 					match prop {
 						ObjectPatProp::KeyValue(KeyValuePatProp {
 							key: PropName::Ident(prop_key),
-							value: box Pat::Ident(BindingIdent { id: bind_ident, .. }),
+							value: box Pat::Ident(BindingIdent { id: bind_ident, .. })
+							| box Pat::Assign(AssignPat {
+								left: box Pat::Ident(BindingIdent { id: bind_ident, .. }),
+								..
+							}),
 						}) => {
 							let new_name = &JsWord::from(format!("{}_{}", init_ident.sym, prop_key.sym));
 

@@ -109,6 +109,8 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 
 		"463483" => Some("Assert"), // custom
 
+		"839309" => Some("bignum"),
+
 		/* Anything with a `displayName` set to a string literal */
 		"129334" => Some("GeneratorFunction"),
 		"495912" => Some("PressResponderContext"),

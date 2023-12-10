@@ -7,7 +7,7 @@ macro_rules! opt_paren {
 }
 
 #[macro_export]
-/// checks if an ident is equal to another or to a string 
+/// checks if an ident is equal to another or to a string
 macro_rules! ident_eq {
 	($a:ident, $b:ident) => {
 		$a.to_id() == $b.to_id()
@@ -19,7 +19,7 @@ macro_rules! ident_eq {
 }
 
 #[macro_export]
-/// checks if a JsWord is equal to a string 
+/// checks if a JsWord is equal to a string
 macro_rules! word_eq {
 	($js_word:ident, $name:literal) => {
 		$js_word.to_string() == $name

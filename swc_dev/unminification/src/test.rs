@@ -16,7 +16,11 @@ macro_rules! module_test {
 			|_| $crate::test::tr(),
 			$test_name,
 			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {", $input, "}}]);"),
-			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {", $expected, "}}]);")
+			concat!(
+				"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {",
+				$expected,
+				"}}]);"
+			)
 		);
 	};
 }

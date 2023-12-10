@@ -75,25 +75,27 @@ impl TransformWebpackVisitor {
 										..
 									}] if ident_eq!(descriptor_init_obj, props_param) && ident_eq!(descriptor_init_prop, index_var) => match stmts {
 										[_, Stmt::Expr(ExprStmt {
-											expr: opt_paren!(box Expr::Assign(AssignExpr {
-												op: op!("="),
-												left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(stmt_1_left_obj),
-													prop: MemberProp::Ident(stmt_1_left_prop),
-													..
-												}))),
-												right: box Expr::Bin(BinExpr {
-													op: op!("||"),
-													left: box Expr::Member(MemberExpr {
-														obj: box Expr::Ident(stmt_1_right_left_obj),
-														prop: MemberProp::Ident(stmt_1_right_left_prop),
+											expr: opt_paren!(
+												box Expr::Assign(AssignExpr {
+													op: op!("="),
+													left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+														obj: box Expr::Ident(stmt_1_left_obj),
+														prop: MemberProp::Ident(stmt_1_left_prop),
+														..
+													}))),
+													right: box Expr::Bin(BinExpr {
+														op: op!("||"),
+														left: box Expr::Member(MemberExpr {
+															obj: box Expr::Ident(stmt_1_right_left_obj),
+															prop: MemberProp::Ident(stmt_1_right_left_prop),
+															..
+														}),
+														right: box is_false!(),
 														..
 													}),
-													right: box is_false!(),
 													..
-												}),
-												..
-											})),
+												})
+											),
 											..
 										}), Stmt::Expr(ExprStmt {
 											expr: opt_paren!(
@@ -119,16 +121,18 @@ impl TransformWebpackVisitor {
 													..
 												}),
 												right: box Expr::Paren(ParenExpr {
-													expr: opt_paren!(box Expr::Assign(AssignExpr {
-														op: op!("="),
-														left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-															obj: box Expr::Ident(stmt_3_right_obj),
-															prop: MemberProp::Ident(stmt_3_right_prop),
+													expr: opt_paren!(
+														box Expr::Assign(AssignExpr {
+															op: op!("="),
+															left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+																obj: box Expr::Ident(stmt_3_right_obj),
+																prop: MemberProp::Ident(stmt_3_right_prop),
+																..
+															}))),
+															right: box is_true!(),
 															..
-														}))),
-														right: box is_true!(),
-														..
-													})),
+														})
+													),
 													..
 												}),
 												..
