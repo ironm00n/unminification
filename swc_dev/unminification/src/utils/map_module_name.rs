@@ -1,17 +1,3 @@
-// [ '42203', 650 ],
-// [ '917351', 638 ],
-// [ '305961', 627 ],
-// [ '872717', 484 ],
-// [ '957255', 433 ],
-// [ '627445', 408 ],
-// [ '271938', 382 ],
-// [ '781738', 382 ],
-// [ '862205', 371 ],
-// [ '65597', 365 ],
-// [ '646718', 338 ],
-// [ '866227', 331 ],
-// [ '145131', 300 ],
-// [ '773336', 289 ],
 // [ '808653', 278 ],
 // [ '685665', 265 ],
 // [ '719923', 259 ],
@@ -86,22 +72,36 @@
 pub fn map_module_name(mod_num: &str) -> Option<&str> {
 	match mod_num {
 		// ordered by usage as of 12/5/23
-		"884691" => Some("React"),              // 6400
-		"37983" => Some("jsx_runtime"),         // 5504
-		"49111" => Some("Constants"),           // 3290
-		"222007" => None,                       // 3256
-		"782340" => Some("LanguageThingy1"),    // 2984
-		"77078" => Some("Components"),          // 2939
-		"446674" => Some("$StoreAndDispatch"),  // 2384
-		"414456" => Some("classnames"),         // 1590
-		"913144" => Some("DispatcherInstance"), // 1483
-		"75196" => None,                        // 1368 -> accessability something? or hide? "aria-hidden"
-		"424973" => None,                       // 1109 -> Never assigned to a variable
-		"70102" => None,                        // 899 -> Never assigned to a variable
-		"697218" => Some("UserStore"),          // 880
-		"669491" => Some("$themeColors"),       // 814 / Styling
-		"599110" => Some("Analytics"),          // 743
-		"469563" => Some("Icons"),              // 658
+		"884691" => Some("React"),               // 6400
+		"37983" => Some("jsx_runtime"),          // 5504
+		"49111" => Some("Constants"),            // 3290
+		"222007" => None,                        // 3256
+		"782340" => Some("LanguageThingy1"),     // 2984
+		"77078" => Some("Components"),           // 2939
+		"446674" => Some("$StoreAndDispatch"),   // 2384
+		"414456" => Some("classnames"),          // 1590
+		"913144" => Some("DispatcherInstance"),  // 1483
+		"75196" => None,                         // 1368 -> accessability something? or hide? "aria-hidden"
+		"424973" => None,                        // 1109 -> side effect only
+		"70102" => None,                         // 899 -> side effect only
+		"697218" => Some("UserStore"),           // 880
+		"669491" => Some("Theming"),             // 814
+		"599110" => Some("Analytics"),           // 743
+		"469563" => Some("Icons"),               // 658
+		"42203" => Some("ChannelStore"),         // 650
+		"917351" => Some("lodash"),              // 638
+		"305961" => Some("GuildStore"),          // 627
+		"872717" => Some("Rest"),                // 484 - needs better name
+		"957255" => Some("PermissionStore"),     // 433
+		"627445" => Some("InvariantError"),      // 408
+		"271938" => Some("AuthenticationStore"), // 382
+		"781738" => None,                        // 382 -> side effect only
+		"862205" => Some("Experiments"),         // 371
+		"65597" => Some("States"),               // 365
+		"646718" => Some("PremiumConstants"),    // 338
+		"866227" => Some("moment"),              // 331
+		"145131" => Some("Styling"),             // 300
+		"773336" => Some("Platform"),            // 289
 
 		"893346" => Some("Dispatcher"),
 
@@ -115,6 +115,16 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 
 		"120082" => Some("ActionLogger"),
 		"103723" => Some("VideoSpinner"),
+
+		"637612" => Some("MessageTypes"),
+		"246111" => Some("MessageEmbedTypes"),
+		"298386" => Some("ChannelTypes"),
+		"232775" => Some("ThemeColor"),
+		"368979" => Some("Color"),
+		"130285" => Some("_Themes_"),
+		// "" => Some(""),
+		
+		"733724" => Some("$colors"),
 
 		// things with named loggers (new Logger.default("...")), dup: 988721, 546206
 		"40566" => Some("MessageRoundtripTrackerStore"),
@@ -361,9 +371,7 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"755624" => Some("JoinedThreadsStore"),
 		"161778" => Some("ThemeStore"),
 		"168973" => Some("UnsyncedUserSettingsStore"),
-		"271938" => Some("AuthenticationStore"),
 		"72177" => Some("BrowserHandoffStore"),
-		"42203" => Some("ChannelStore"),
 		"313915" => Some("DeveloperOptionsStore"),
 		"760190" => Some("LegacyExperimentStore"),
 		"341542" => Some("GuildAvailabilityStore"),
@@ -371,8 +379,6 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"926787" => Some("GuildDiscoveryStore"),
 		"525065" => Some("GuildMemberCountStore"),
 		"26989" => Some("GuildMemberStore"),
-		"305961" => Some("GuildStore"),
-		"957255" => Some("PermissionStore"),
 		"27618" => Some("RelationshipStore"),
 		"677099" => Some("SortedGuildStore"),
 		"102985" => Some("StreamerModeStore"),
