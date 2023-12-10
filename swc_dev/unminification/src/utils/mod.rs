@@ -1,27 +1,27 @@
-use crate::TransformWebpackVisitor;
+use crate::{TransformWebpackVisitor, ident_eq};
+use map_module_name::map_module_name;
 use swc_core::ecma::{
 	ast::*,
 	atoms::{js_word, JsWord},
-	visit::{VisitMut, VisitMutWith},
+	visit::{noop_visit_mut_type, VisitMut, VisitMutWith},
 };
-use map_module_name::map_module_name;
-
 
 pub(crate) mod helpers;
+mod macros;
 mod map_module_name;
 
 #[macro_export]
 macro_rules! add_to_rename_self {
 	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident) => {
-		if $self.rename.contains_key(&$to_rename.to_id()) {
-			if $self.rename.get(&$to_rename.to_id()).unwrap().to_string() != $new_name.to_string() {
+		if $self.rename.try_lock().unwrap().contains_key(&$to_rename.to_id()) {
+			if $self.rename.try_lock().unwrap().get(&$to_rename.to_id()).unwrap().to_string() != $new_name.to_string() {
 				if false {
 					println!(
 						"\x1b[93m[{}] already renamed {} to {} (tried {})\x1b[0m",
 						$thing,
 						$to_rename.sym.to_string(),
-						$self.rename.get(&$to_rename.to_id()).unwrap().to_string(),
-						JsWord::from($new_name)
+						$self.rename.try_lock().unwrap().get(&$to_rename.to_id()).unwrap().to_string(),
+						swc_core::ecma::atoms::JsWord::from($new_name)
 					);
 				}
 			}
@@ -33,71 +33,10 @@ macro_rules! add_to_rename_self {
 	// ignore check
 	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident, true) => {
 		if false {
-			println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), JsWord::from($new_name));
+			println!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), swc_core::ecma::atoms::JsWord::from($new_name));
 		}
-		$self.rename.insert($to_rename.to_id(), JsWord::from($new_name));
-	};
-}
 
-#[macro_export]
-/// Matches an expression that can optionally be wrapped in parentheses.
-macro_rules! opt_paren {
-	($match:pat_param) => {
-		box Expr::Paren(ParenExpr { expr: $match, .. }) | $match
-	};
-}
-
-#[macro_export]
-macro_rules! ident_eq {
-	($a:ident, $b:ident) => {
-		$a.to_id() == $b.to_id()
-	};
-
-	($js_word:ident, $name:literal) => {
-		$js_word.sym.to_string() == $name
-	};
-}
-
-#[macro_export]
-macro_rules! word_eq {
-	($js_word:ident, $name:literal) => {
-		$js_word.to_string() == $name
-	};
-}
-
-#[macro_export]
-macro_rules! is_true {
-	() => {
-		Expr::Lit(Lit::Bool(Bool { value: true, .. }))
-			| Expr::Unary(UnaryExpr {
-				op: op!("!"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
-				..
-			})
-	};
-}
-
-#[macro_export]
-macro_rules! is_false {
-	() => {
-		Expr::Lit(Lit::Bool(Bool { value: false, .. }))
-			| Expr::Unary(UnaryExpr {
-				op: op!("!"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 1.0, .. })),
-				..
-			})
-	};
-}
-
-#[macro_export]
-macro_rules! is_undefined {
-	() => {
-		Expr::Ident(Ident { sym: js_word!("undefined"), .. })
-			| Expr::Unary(UnaryExpr {
-				op: op!("void"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
-				..
-			})
+		$self.rename.try_lock().unwrap().insert($to_rename.to_id(), swc_core::ecma::atoms::JsWord::from($new_name));
 	};
 }
 
@@ -106,7 +45,7 @@ macro_rules! is_undefined {
 // _objectSpreadProps
 // _createClass
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	fn handle_fn_decl(&mut self, e: &mut FnDecl) {
 		[
 			Self::_array_like_to_array,
@@ -137,7 +76,9 @@ impl TransformWebpackVisitor<'_, '_> {
 // 	}
 // }
 
-impl VisitMut for TransformWebpackVisitor<'_, '_> {
+impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
+	noop_visit_mut_type!();
+
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
 		e.visit_mut_children_with(self);
 
@@ -158,7 +99,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 				}))),
 				right: box Expr::Ident(ref assigned @ Ident { .. }),
 				..
-			}) if self.ids.len() > 1 && sym_exports.to_string() == self.ids[1].0.to_string() && assigned.sym != js_word!("undefined") => {
+			}) if self.ids.lock().unwrap().len() > 1 && sym_exports.to_string() == self.ids.lock().unwrap()[1].0.to_string() && assigned.sym != js_word!("undefined") => {
 				add_to_rename!("export", assigned, sym_prop_name);
 			}
 
@@ -197,6 +138,12 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 	fn visit_mut_var_declarator(&mut self, e: &mut VarDeclarator) {
 		e.visit_mut_children_with(self);
 
+		macro_rules! add_to_rename {
+			($thing:literal, $to_rename:ident, $new_name:ident) => {
+				add_to_rename_self!(self, $thing, $to_rename, $new_name);
+			};
+		}
+
 		match e {
 			// `var a = b.key` -> `var key = b.key`
 			VarDeclarator {
@@ -208,7 +155,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 				})),
 				..
 			} if sym_prop_name.to_string() != "undefined" && sym_prop_name.to_string() != "null" && to_rename.sym.to_string().len() < 3 => {
-				add_to_rename_self!(self, "destructure-var", to_rename, sym_prop_name);
+				add_to_rename!("destructure-var", to_rename, sym_prop_name);
 			}
 
 			VarDeclarator {
@@ -231,7 +178,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 					..
 				})),
 				..
-			} if self.ids.len() == 3 && callee.to_id() == self.ids[2] && args.len() == 1 => match &mut args[..] {
+			} if self.ids.lock().unwrap().len() == 3 && callee.to_id() == self.ids.lock().unwrap()[2] && args.len() == 1 => match &mut args[..] {
 				[ExprOrSpread {
 					expr: box Expr::Lit(Lit::Str(Str { value, .. })),
 					spread: Option::None,
@@ -240,7 +187,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 					let mod_name = map_module_name(mod_num.as_str());
 
 					if let Some(new_name) = mod_name {
-						add_to_rename_self!(self, "require", to_rename, new_name);
+						add_to_rename!("require", to_rename, new_name);
 					}
 				}
 				_ => {}
@@ -259,14 +206,19 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 					..
 				})),
 				..
-			} if self.ids.len() == 3 && callee_obj.to_id() == self.ids[2] && args.len() == 1 && ident_eq!(callee_prop, "n") => match &mut args[..] {
+			} if self.ids.lock().unwrap().len() == 3 && callee_obj.to_id() == self.ids.lock().unwrap()[2] && args.len() == 1 && ident_eq!(callee_prop, "n") => match &mut args[..] {
 				[ExprOrSpread {
 					expr: box Expr::Ident(import),
 					spread: Option::None,
 				}] => {
-					if let Some(import_rename) = self.rename.get(&import.to_id()) {
+					let maybe_import_rename = {
+						let rename = self.rename.try_lock().unwrap();
+						rename.get(&import.to_id()).cloned()
+					};
+
+					if let Some(import_rename) = maybe_import_rename {
 						let new_name = &JsWord::from(format!("{}_default", import_rename));
-						add_to_rename_self!(self, "require-n", to_rename, new_name);
+						add_to_rename!("require-n", to_rename, new_name);
 					}
 				}
 				_ => {}
@@ -285,7 +237,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 						}) => {
 							let new_name = &JsWord::from(format!("{}_{}", init_ident.sym, prop_key.sym));
 
-							add_to_rename_self!(self, "let-destructure", bind_ident, new_name);
+							add_to_rename!("let-destructure", bind_ident, new_name);
 						}
 						ObjectPatProp::Rest(RestPat {
 							arg: box Pat::Ident(BindingIdent { id: rest_bind_ident, .. }),
@@ -293,7 +245,7 @@ impl VisitMut for TransformWebpackVisitor<'_, '_> {
 						}) => {
 							let new_name = &JsWord::from(format!("{}__rest", init_ident.sym));
 
-							add_to_rename_self!(self, "let-destructure-rest", rest_bind_ident, new_name);
+							add_to_rename!("let-destructure-rest", rest_bind_ident, new_name);
 						}
 						_ => {}
 					}

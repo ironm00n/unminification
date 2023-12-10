@@ -8,8 +8,21 @@ use swc_core::{
 	},
 };
 
+#[macro_export]
+macro_rules! module_test {
+	($test_name:ident, $input:expr, $expected:expr) => {
+		swc_core::ecma::transforms::testing::test!(
+			Default::default(),
+			|_| $crate::test::tr(),
+			$test_name,
+			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {", $input, "}}]);"),
+			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {", $expected, "}}]);")
+		);
+	};
+}
+
 #[allow(dead_code)]
-fn tr() -> impl Fold {
+pub fn tr() -> impl Fold {
 	chain!(resolver(Mark::new(), Mark::new(), false), as_folder(TransformVisitor))
 }
 
@@ -121,9 +134,9 @@ test!(
 		var c = { key: "value" };
 		var key = c.key, key2 = this.key2;
 
-		var key2;
+		var key21;
 		var g = { key2: "value2" };
-		key2 = g.key2;
+		key21 = g.key2;
 	}}]);"#
 );
 
@@ -278,25 +291,23 @@ test!(
 	module_mapping,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
 		0: (e, t, n) => {
-			var a = n(667294),
-				r = n(461061),
-				v = n(785893),
-				b = n(791462),
-				c = n(173436),
-				d = n(959797),
-				z = n(294184),
+			var a = n("884691"),
+				r = n("49111"),
+				v = n("37983"),
+				c = n("913144"),
+				d = n("782340"),
+				z = n("414456"),
 				f = n.n(z);
 		}
 	}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
 		0: (module, exports, require) => {
-			var React = require(667294),
-				Constants = require(461061),
-				jsx_runtime = require(785893),
-				Dispatch = require(791462),
-				DispatcherInstance = require(173436),
-				LanguageThingy = require(959797),
-				classnames = require(294184),
+			var React = require("884691"),
+				Constants = require("49111"),
+				jsx_runtime = require("37983"),
+				DispatcherInstance = require("913144"),
+				LanguageThingy1 = require("782340"),
+				classnames = require("414456"),
 				classnames_default = require.n(classnames);
 		}
 	}]);"#
@@ -308,4 +319,57 @@ test!(
 	sequence_to_expression,
 	r#"a = 1, b = 2;"#, // input
 	r#"a = 1; b = 2;"#  // output
+);
+
+test!(
+	Default::default(),
+	|_| tr(),
+	duplicate_key,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+			0: (e, t, n) => {
+				var a = { foo: "bar" }, 
+					b = { foo: "baz" };
+				var c = a.foo, 
+					d = b.foo;
+			}
+		}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+			0: (module, exports, require) => {
+				var a = { foo: "bar" }, 
+					b = { foo: "baz" };
+				var foo = a.foo, 
+					foo1 = b.foo;
+			}
+		}]);"#
+);
+
+test!(
+	Default::default(),
+	|_| tr(),
+	_define_properties,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {0: (e, t, n) => {
+			function l(e, t) {
+				for (var n = 0; n < t.length; n++) {
+					var r = t[n];
+					(r.enumerable = r.enumerable || !1),
+						(r.configurable = !0),
+						"value" in r && (r.writable = !0),
+						Object.defineProperty(e, r.key, r);
+				}
+			}
+		}
+	}]);"#,
+	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+		0: (module, exports, require) => {
+			function _defineProperties(target, props) {
+				for (var index = 0; index < props.length; index++) {
+					var descriptor = props[index];
+					descriptor.enumerable = descriptor.enumerable || false;
+					descriptor.configurable = true;
+					"value" in descriptor && (descriptor.writable = true);
+					Object.defineProperty(target, descriptor.key, descriptor);
+				}
+			}
+		}
+	}]);"#
 );

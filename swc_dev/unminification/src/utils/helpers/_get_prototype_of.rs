@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
@@ -16,7 +13,7 @@ const INNER_PARAM_0: &str = "obj";
 // 	return _getPrototypeOf(obj);
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	pub fn _get_prototype_of(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {

@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
@@ -17,7 +14,7 @@ const FOR_LOOP_ARRAY: &str = "arr2";
 // 	return arr2;
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _array_like_to_array(&mut self, e: &mut FnDecl) -> bool {
 		match e {

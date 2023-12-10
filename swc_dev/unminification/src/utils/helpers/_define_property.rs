@@ -1,9 +1,6 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
-use crate::{add_to_rename_self, ident_eq, is_true, opt_paren, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_true, module_test, opt_paren, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_defineProperty";
 const PARAM_0: &str = "obj";
@@ -20,7 +17,7 @@ const PARAM_2: &str = "value";
 // 	return obj;
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _define_property(&mut self, e: &mut FnDecl) -> bool {
 		match e {
@@ -118,3 +115,51 @@ impl TransformWebpackVisitor<'_, '_> {
 		}
 	}
 }
+
+module_test!(
+	_define_property,
+	r#"function r(e, t, n) {
+		t in e ? Object.defineProperty(e, t, {
+			value: n,
+			enumerable: true,
+			configurable: true,
+			writable: true
+		}) : e[t] = n;
+		return e;
+	}"#,
+	r#"function _defineProperty(obj, key, value) {
+		key in obj ? Object.defineProperty(obj, key, {
+			value: value,
+			enumerable: true,
+			configurable: true,
+			writable: true
+		}) : obj[key] = value;
+		return obj;
+	}"#
+);
+
+module_test!(
+	_define_property_ret,
+	r#"function d(e, t, n) {
+		return (
+			t in e
+				? Object.defineProperty(e, t, {
+						value: n,
+						enumerable: true,
+						configurable: true,
+						writable: true,
+					})
+				: (e[t] = n),
+			e
+		);
+	}"#,
+	r#"function _defineProperty(obj, key, value) {
+		key in obj ? Object.defineProperty(obj, key, {
+			value: value,
+			enumerable: true,
+			configurable: true,
+			writable: true
+		}) : obj[key] = value;
+		return obj;
+	}"#
+);

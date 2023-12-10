@@ -1,9 +1,6 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
-use crate::{add_to_rename_self, ident_eq, is_undefined, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_undefined, module_test, word_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_assertThisInitialized";
 const PARAM_0: &str = "self";
@@ -13,7 +10,12 @@ const PARAM_0: &str = "self";
 // 	return self;
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+// function _assertThisInitialized(self) {
+// 	if (undefined === self) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
+// 	return self;
+// }
+
+impl TransformWebpackVisitor {
 	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _assert_this_initialized(&mut self, e: &mut FnDecl) -> bool {
 		match e {
@@ -35,9 +37,15 @@ impl TransformWebpackVisitor<'_, '_> {
 							..
 						}),
 						cons: box Stmt::Throw(ThrowStmt {
+							// sometimes doesn't use "new"
 							arg: box Expr::New(NewExpr {
 								callee: box Expr::Ident(Ident { sym: js_word!("ReferenceError"), .. }),
 								args: Option::Some(args),
+								..
+							})
+							| box Expr::Call(CallExpr {
+								callee: Callee::Expr(box Expr::Ident(Ident { sym: js_word!("ReferenceError"), .. })),
+								args,
 								..
 							}),
 							..
@@ -65,3 +73,27 @@ impl TransformWebpackVisitor<'_, '_> {
 		}
 	}
 }
+
+module_test!(
+	_assert_this_initialized_new,
+	r#"function a(e) {
+		if (undefined === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+		return e;
+	}"#,
+	r#"function _assertThisInitialized(self) {
+		if (undefined === self) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+		return self;
+	}"#
+);
+
+module_test!(
+	_assert_this_initialized_call,
+	r#"function a(e) {
+		if (undefined === e) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
+		return e;
+	}"#,
+	r#"function _assertThisInitialized(self) {
+		if (undefined === self) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
+		return self;
+	}"#
+);

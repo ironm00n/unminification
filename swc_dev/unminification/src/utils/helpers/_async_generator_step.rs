@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
@@ -28,7 +25,7 @@ const LOCAL_CATCH: &str = "error";
 // 	info.done ? resolve(value) : Promise.resolve(value).then(_next, _throw);
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	pub fn _async_generator_step(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {

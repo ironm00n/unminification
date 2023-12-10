@@ -1,9 +1,6 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
-use crate::{add_to_rename_self, ident_eq, is_false, is_true, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_false, is_true, opt_paren, word_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_defineProperties";
 const PARAM_0: &str = "target";
@@ -21,7 +18,7 @@ const LOCAL_DESCRIPTOR: &str = "descriptor";
 // 	}
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _define_properties(&mut self, e: &mut FnDecl) -> bool {
 		match e {
@@ -78,7 +75,7 @@ impl TransformWebpackVisitor<'_, '_> {
 										..
 									}] if ident_eq!(descriptor_init_obj, props_param) && ident_eq!(descriptor_init_prop, index_var) => match stmts {
 										[_, Stmt::Expr(ExprStmt {
-											expr: box Expr::Assign(AssignExpr {
+											expr: opt_paren!(box Expr::Assign(AssignExpr {
 												op: op!("="),
 												left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
 													obj: box Expr::Ident(stmt_1_left_obj),
@@ -96,19 +93,21 @@ impl TransformWebpackVisitor<'_, '_> {
 													..
 												}),
 												..
-											}),
+											})),
 											..
 										}), Stmt::Expr(ExprStmt {
-											expr: box Expr::Assign(AssignExpr {
-												op: op!("="),
-												left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(stmt_2_left_obj),
-													prop: MemberProp::Ident(stmt_2_left_prop),
+											expr: opt_paren!(
+												box Expr::Assign(AssignExpr {
+													op: op!("="),
+													left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+														obj: box Expr::Ident(stmt_2_left_obj),
+														prop: MemberProp::Ident(stmt_2_left_prop),
+														..
+													}))),
+													right: box is_true!(),
 													..
-												}))),
-												right: box is_true!(),
-												..
-											}),
+												})
+											),
 											..
 										}), Stmt::Expr(ExprStmt {
 											expr: box Expr::Bin(BinExpr {
@@ -120,7 +119,7 @@ impl TransformWebpackVisitor<'_, '_> {
 													..
 												}),
 												right: box Expr::Paren(ParenExpr {
-													expr: box Expr::Assign(AssignExpr {
+													expr: opt_paren!(box Expr::Assign(AssignExpr {
 														op: op!("="),
 														left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
 															obj: box Expr::Ident(stmt_3_right_obj),
@@ -129,22 +128,24 @@ impl TransformWebpackVisitor<'_, '_> {
 														}))),
 														right: box is_true!(),
 														..
-													}),
+													})),
 													..
 												}),
 												..
 											}),
 											..
 										}), Stmt::Expr(ExprStmt {
-											expr: box Expr::Call(CallExpr {
-												callee: Callee::Expr(box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }),
-													prop: MemberProp::Ident(stmt_3_call_prop),
+											expr: opt_paren!(
+												box Expr::Call(CallExpr {
+													callee: Callee::Expr(box Expr::Member(MemberExpr {
+														obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }),
+														prop: MemberProp::Ident(stmt_3_call_prop),
+														..
+													})),
+													args,
 													..
-												})),
-												args,
-												..
-											}),
+												})
+											),
 											..
 										})] if ident_eq!(stmt_1_left_obj, descriptor_var) && ident_eq!(stmt_1_left_prop, "enumerable") && ident_eq!(stmt_1_right_left_obj, descriptor_var) && ident_eq!(stmt_1_right_left_prop, "enumerable") && ident_eq!(stmt_2_left_obj, descriptor_var) && ident_eq!(stmt_2_left_prop, "configurable") && word_eq!(stmt_3_value_lit, "value") && ident_eq!(stmt_3_right, descriptor_var) && ident_eq!(stmt_3_right_obj, descriptor_var) && ident_eq!(stmt_3_right_prop, "writable") && ident_eq!(stmt_3_call_prop, "defineProperty") => match &mut args[..] {
 											[ExprOrSpread {

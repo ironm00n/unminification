@@ -10,7 +10,8 @@ crate-type = ["cdylib"]
 lto = true
 
 [dependencies]
-swc_core = { version = "0.81", features = ["ecma_plugin_transform"]}
+swc_core = { version = "0.81", features = ["ecma_plugin_transform", "ecma_transforms", "__utils", "ecma_transforms_optimization", "ecma_transforms_module", "ecma_transforms_proposal","__parser","ecma_usage_analyzer"]}
+swc_ecma_transforms_base = {version = "*"}
 serde = "1"
 tracing = "*"
 

@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, opt_paren, word_eq, TransformWebpackVisitor};
 
@@ -30,7 +27,7 @@ const CB_1_PARAM_0: &str = "key";
 // 	return target;
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	// this is a mess
 	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _object_spread(&mut self, e: &mut FnDecl) -> bool {

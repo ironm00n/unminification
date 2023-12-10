@@ -2,15 +2,20 @@
 
 // TODO: replace nested if let statements with chained if let statements once they become stable
 
+use std::sync::{Arc, Mutex};
+
 use swc_core::{
 	common::{collections::AHashMap, DUMMY_SP},
 	ecma::{
 		ast::*,
 		atoms::{js_word, JsWord},
-		transforms::base::hygiene::rename,
 		visit::{as_folder, noop_visit_mut_type, FoldWith, VisitMut, VisitMutWith},
 	},
 	plugin::{plugin_transform, proxies::TransformPluginProgramMetadata},
+};
+use swc_ecma_transforms_base::{
+	hygiene::Config,
+	rename::{renamer, Renamer},
 };
 
 pub(crate) mod test;
@@ -26,34 +31,123 @@ pub struct TransformVisitor;
 impl VisitMut for TransformVisitor {
 	noop_visit_mut_type!();
 
-	/// !0     -> true  <br/>
-	/// !1     -> false <br/>
-	/// void 0 -> undefined
-	#[allow(illegal_floating_point_literal_pattern)]
 	fn visit_mut_expr(&mut self, expr: &mut Expr) {
+		self.restore_booleans(expr);
+		self.restore_undefined(expr);
+		self.restore_infinity(expr);
+
+		expr.visit_mut_children_with(self);
+	}
+
+	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {
+		module_item.visit_mut_children_with(self);
+
+		self.rename_variables(module_item);
+	}
+
+	fn visit_mut_module_items(&mut self, module_items: &mut Vec<ModuleItem>) {
+		module_items.visit_mut_children_with(self);
+
+		let mut stmts_updated = Vec::with_capacity(module_items.len());
+
+		for module_item in module_items.drain(..) {
+			match module_item {
+				ModuleItem::Stmt(Stmt::Expr(ExprStmt {
+					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					..
+				})) => {
+					for expr in seq_exprs {
+						stmts_updated.push(ModuleItem::Stmt(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr })));
+					}
+				}
+				_ => stmts_updated.push(module_item),
+			}
+		}
+
+		*module_items = stmts_updated;
+	}
+
+	fn visit_mut_stmts(&mut self, stmts: &mut Vec<Stmt>) {
+		stmts.visit_mut_children_with(self);
+
+		let mut stmts_updated = Vec::with_capacity(stmts.len());
+
+		for stmt in stmts.drain(..) {
+			match stmt {
+				// converts a sequence of expressions into normal statements
+				Stmt::Expr(ExprStmt {
+					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					..
+				}) => {
+					for expr in seq_exprs {
+						stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr }));
+					}
+				}
+				// removes all but the last element in a sequence from a return statement
+				// and converts the into normal statements
+				Stmt::Return(ReturnStmt { ref arg, .. }) => match arg {
+					Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))) => {
+						for (i, expr) in exprs.iter().enumerate() {
+							if i < exprs.len() - 1 {
+								stmts_updated.push(Stmt::Expr(ExprStmt {
+									span: DUMMY_SP,
+									expr: expr.to_owned(),
+								}));
+							} else {
+								stmts_updated.push(Stmt::Return(ReturnStmt {
+									arg: Some(expr.to_owned()),
+									span: DUMMY_SP,
+								}))
+							}
+						}
+					}
+					_ => stmts_updated.push(stmt),
+				},
+				_ => stmts_updated.push(stmt),
+			}
+		}
+
+		*stmts = stmts_updated;
+	}
+}
+
+impl TransformVisitor {
+	/// - `!0` ➞ `true`
+	/// - `!1` ➞ `false`
+	fn restore_booleans(&mut self, expr: &mut Expr) {
 		match expr {
-			// `!0` or `!1` -> `true` or `false`
 			Expr::Unary(UnaryExpr {
 				op: op!("!"),
-				arg: box Expr::Lit(Lit::Num(ref num_lit @ Number { value: 0.0 | 1.0, .. })),
+				arg: box Expr::Lit(Lit::Num(Number { value: ref num_val, .. })),
 				..
-			}) => {
+			}) if *num_val == 0.0 || *num_val == 1.0 => {
 				*expr = Expr::Lit(Lit::Bool(Bool {
 					span: DUMMY_SP,
-					value: num_lit.value == 0.0,
+					value: num_val == &0.0,
 				}));
 			}
+			_ => {}
+		}
+	}
 
-			// `void 0` -> `undefined`
+	/// - `void 0` ➞ `undefined`
+	fn restore_undefined(&mut self, expr: &mut Expr) {
+		match expr {
 			Expr::Unary(UnaryExpr {
 				op: op!("void"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+				arg: box Expr::Lit(Lit::Num(Number { value: ref num_val, .. })),
 				..
-			}) => {
+			}) if *num_val == 0.0 => {
 				*expr = Expr::Ident(Ident::new(js_word!("undefined"), DUMMY_SP));
 			}
+			_ => {}
+		}
+	}
 
-			// `1/0` or `-1/0` -> `Infinity` or `-Infinity`
+	/// - `1/0` ➞ `Infinity`
+	/// - `-1/0` ➞ `-Infinity`
+	fn restore_infinity(&mut self, expr: &mut Expr) {
+		match expr {
 			Expr::Bin(binary @ BinExpr { op: op!("/"), .. }) => {
 				let mut negative = false;
 
@@ -90,65 +184,13 @@ impl VisitMut for TransformVisitor {
 				}
 			}
 			_ => {}
-		};
-
-		expr.visit_mut_children_with(self);
-	}
-
-	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {
-		module_item.visit_mut_children_with(self);
-
-		self.rename_module_params(module_item);
-	}
-
-	fn visit_mut_module_items(&mut self, module_items: &mut Vec<ModuleItem>) {
-		module_items.visit_mut_children_with(self);
-
-		let mut stmts_updated = Vec::with_capacity(module_items.len());
-
-		for module_item in module_items.drain(..) {
-			match module_item {
-				ModuleItem::Stmt(Stmt::Expr(ExprStmt {
-					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
-					..
-				})) => {
-					for expr in seq_exprs {
-						stmts_updated.push(ModuleItem::Stmt(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr })));
-					}
-				}
-				_ => stmts_updated.push(module_item),
-			}
 		}
-
-		*module_items = stmts_updated;
 	}
 
-	fn visit_mut_stmts(&mut self, stmts: &mut Vec<Stmt>) {
-		stmts.visit_mut_children_with(self);
-
-		let mut stmts_updated = Vec::with_capacity(stmts.len());
-
-		for stmt in stmts.drain(..) {
-			match stmt {
-				Stmt::Expr(ExprStmt {
-					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
-					..
-				}) => {
-					for expr in seq_exprs {
-						stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr }));
-					}
-				}
-				_ => stmts_updated.push(stmt),
-			}
-		}
-
-		*stmts = stmts_updated;
-	}
-}
-
-impl TransformVisitor {
 	/// renames the module params to be (module, exports, require)
-	fn rename_module_params(&mut self, e: &mut ModuleItem) {
+	///
+	/// renames everything within the module
+	fn rename_variables(&mut self, e: &mut ModuleItem) {
 		match e {
 			ModuleItem::Stmt(Stmt::Expr(ExprStmt {
 				expr: box Expr::Call(
@@ -198,7 +240,7 @@ impl TransformVisitor {
 						return;
 					}
 
-					match arg_arr.elems.as_mut_slice() {
+					match &mut arg_arr.elems[..] {
 						[Some(ExprOrSpread {
 							expr: box Expr::Array(_),
 							spread: Option::None,
@@ -213,22 +255,22 @@ impl TransformVisitor {
 									..
 								})) = prop
 								{
-									let mut map = TransformWebpackVisitor {
+									let mut visitor = TransformWebpackVisitor {
 										module: *mod_val,
-										rename: &mut AHashMap::default(),
-										ids: &mut vec![],
+										rename: Mutex::new(AHashMap::default()).into(),
+										ids: Mutex::new(vec![]).into(),
 									};
 
 									match fn_expr {
 										Expr::Arrow(arrow @ ArrowExpr { params: _, .. }) => {
 											for param in &arrow.params {
 												if let Pat::Ident(BindingIdent { id, .. }) = param {
-													map.ids.push(id.to_id());
+													visitor.ids.lock().unwrap().push(id.to_id());
 												}
 											}
 
 											// visit all the children in each model to rename the variables
-											arrow.body.visit_mut_children_with(&mut map);
+											arrow.body.visit_mut_children_with(&mut visitor);
 										}
 										Expr::Fn(FnExpr {
 											function: box function @ Function { params: _, .. },
@@ -240,29 +282,35 @@ impl TransformVisitor {
 													..
 												} = param
 												{
-													map.ids.push(id.to_id());
+													visitor.ids.lock().unwrap().push(id.to_id());
 												}
 											}
 
 											// visit all the children in each model to rename the variables
-											function.body.visit_mut_children_with(&mut map);
+											function.body.visit_mut_children_with(&mut visitor);
 										}
 										_ => return,
 									};
 
-									if map.ids.len() > 0 {
-										map.rename.insert(map.ids[0].to_owned(), JsWord::from(ARG_0));
+									if visitor.ids.lock().unwrap().len() > 0 {
+										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[0].to_owned(), ARG_0.into());
 									}
-									if map.ids.len() > 1 {
-										map.rename.insert(map.ids[1].to_owned(), JsWord::from(ARG_1));
+									if visitor.ids.lock().unwrap().len() > 1 {
+										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[1].to_owned(), ARG_1.into());
 									}
-									if map.ids.len() > 2 {
-										map.rename.insert(map.ids[2].to_owned(), JsWord::from(ARG_2));
+									if visitor.ids.lock().unwrap().len() > 2 {
+										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[2].to_owned(), ARG_2.into());
 									}
 
-									if map.ids.len() > 0 {
-										fn_expr.visit_mut_children_with(&mut rename(&map.rename));
-									}
+									fn_expr.visit_mut_with(&mut renamer(
+										Config {
+											keep_class_names: false,
+											ignore_eval: false,
+											safari_10: false,
+											..Default::default()
+										},
+										visitor,
+									));
 								}
 							}
 						}
@@ -275,10 +323,38 @@ impl TransformVisitor {
 	}
 }
 
-pub struct TransformWebpackVisitor<'a, 'b> {
+pub struct TransformWebpackVisitor {
 	pub module: f64,
-	pub rename: &'a mut AHashMap<Id, JsWord>,
-	pub ids: &'b mut Vec<Id>,
+	pub rename: Arc<Mutex<AHashMap<Id, JsWord>>>,
+	pub ids: Arc<Mutex<Vec<Id>>>,
+}
+
+impl Clone for TransformWebpackVisitor {
+	fn clone(&self) -> Self {
+		TransformWebpackVisitor {
+			module: self.module.clone(),
+			rename: Arc::clone(&self.rename),
+			ids: Arc::clone(&self.ids),
+		}
+	}
+}
+
+impl Renamer for TransformWebpackVisitor {
+	const MANGLE: bool = false;
+	const RESET_N: bool = true;
+
+	fn new_name_for(&self, orig: &Id, n: &mut usize) -> JsWord {
+		let rename = self.rename.lock().unwrap();
+		if let Some(name) = rename.get(orig) {
+			let res = if *n == 0 { name.clone() } else { format!("{}{}", name, n).into() };
+			*n += 1;
+			res
+		} else {
+			let res = if *n == 0 { orig.0.clone() } else { format!("{}{}", orig.0, n).into() };
+			*n += 1;
+			res
+		}
+	}
 }
 
 #[plugin_transform]

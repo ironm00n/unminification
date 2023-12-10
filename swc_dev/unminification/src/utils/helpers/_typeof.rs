@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, word_eq, TransformWebpackVisitor};
 
@@ -12,7 +9,7 @@ const PARAM_0: &str = "obj";
 // 	return obj && "undefined" != typeof Symbol && obj.constructor === Symbol ? "symbol" : typeof obj;
 // };
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	pub fn _typeof(&mut self, e: &mut VarDeclarator) -> bool {
 		match e {
 			VarDeclarator {

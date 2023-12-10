@@ -15,6 +15,10 @@ const PARAM_1: &str = "Constructor";
 // 	return Constructor;
 // }
 
+// return function (t, n, i) {
+// 	return n && _defineProperties(t.prototype, n), i && _defineProperties(t, i), t;
+// };
+
 impl TransformWebpackVisitor<'_, '_> {
 	pub fn _create_class(&mut self, e: &mut FnDecl) -> bool {
 		match e {

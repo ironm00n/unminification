@@ -1,7 +1,4 @@
-use swc_core::ecma::{
-	ast::*,
-	atoms::{js_word, JsWord},
-};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 use crate::{add_to_rename_self, ident_eq, word_eq, TransformWebpackVisitor};
 
@@ -13,7 +10,7 @@ const PARAM_1: &str = "Constructor";
 // 	if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
 // }
 
-impl TransformWebpackVisitor<'_, '_> {
+impl TransformWebpackVisitor {
 	pub fn _class_call_check(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
