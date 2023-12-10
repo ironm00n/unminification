@@ -113,6 +113,28 @@ test!(
 test!(
 	Default::default(),
 	|_| tr(),
+	alt_module_params,
+	r#"!(function () {
+		var t,
+			e,
+			n = {
+				404446: function (t, e, n) {}
+			},
+			r = {};
+	})();"#,
+	r#"!function () {
+		var t,
+			e,
+			n = {
+				404446: function (module, exports, require) {}
+			},
+			r = {};
+	}();"#
+);
+
+test!(
+	Default::default(),
+	|_| tr(),
 	renaming_in_module,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		var a = require(123);

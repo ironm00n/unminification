@@ -42,7 +42,7 @@ impl VisitMut for TransformVisitor {
 	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {
 		module_item.visit_mut_children_with(self);
 
-		self.rename_variables(module_item);
+		self.webpack_modules(module_item);
 	}
 
 	fn visit_mut_module_items(&mut self, module_items: &mut Vec<ModuleItem>) {
@@ -187,11 +187,15 @@ impl TransformVisitor {
 		}
 	}
 
-	/// renames the module params to be (module, exports, require)
-	///
-	/// renames everything within the module
-	fn rename_variables(&mut self, e: &mut ModuleItem) {
+	/// finds various places that modules can appear
+	fn webpack_modules(&mut self, e: &mut ModuleItem) {
 		match e {
+			// (this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([
+			//		["100"],
+			//		{
+			//			1000: function (module, exports, require) { ... }
+			//  	},
+			// ]);
 			ModuleItem::Stmt(Stmt::Expr(ExprStmt {
 				expr: box Expr::Call(
 					CallExpr {
@@ -245,80 +249,136 @@ impl TransformVisitor {
 							expr: box Expr::Array(_),
 							spread: Option::None,
 						}), Some(ExprOrSpread {
-							expr: box Expr::Object(obj),
+							expr: box Expr::Object(ref mut obj),
 							spread: Option::None,
-						}), ..] => {
-							for prop in &mut obj.props {
-								if let PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-									key: PropName::Num(Number { value: mod_val, .. }),
-									value: box fn_expr @ (Expr::Arrow(_) | Expr::Fn(_)),
-									..
-								})) = prop
-								{
-									let mut visitor = TransformWebpackVisitor {
-										module: *mod_val,
-										rename: Mutex::new(AHashMap::default()).into(),
-										ids: Mutex::new(vec![]).into(),
-									};
-
-									match fn_expr {
-										Expr::Arrow(arrow @ ArrowExpr { params: _, .. }) => {
-											for param in &arrow.params {
-												if let Pat::Ident(BindingIdent { id, .. }) = param {
-													visitor.ids.lock().unwrap().push(id.to_id());
-												}
-											}
-
-											// visit all the children in each model to rename the variables
-											arrow.body.visit_mut_children_with(&mut visitor);
-										}
-										Expr::Fn(FnExpr {
-											function: box function @ Function { params: _, .. },
-											..
-										}) => {
-											for param in &function.params {
-												if let Param {
-													pat: Pat::Ident(BindingIdent { id, .. }),
-													..
-												} = param
-												{
-													visitor.ids.lock().unwrap().push(id.to_id());
-												}
-											}
-
-											// visit all the children in each model to rename the variables
-											function.body.visit_mut_children_with(&mut visitor);
-										}
-										_ => return,
-									};
-
-									if visitor.ids.lock().unwrap().len() > 0 {
-										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[0].to_owned(), ARG_0.into());
-									}
-									if visitor.ids.lock().unwrap().len() > 1 {
-										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[1].to_owned(), ARG_1.into());
-									}
-									if visitor.ids.lock().unwrap().len() > 2 {
-										visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[2].to_owned(), ARG_2.into());
-									}
-
-									fn_expr.visit_mut_with(&mut renamer(
-										Config {
-											keep_class_names: false,
-											ignore_eval: false,
-											safari_10: false,
-											..Default::default()
-										},
-										visitor,
-									));
-								}
-							}
-						}
+						}), ..] => self.module_object_lit(obj),
 						_ => {}
 					}
 				}
 			}
+
+			// !(function () {
+			//    var a,
+			// 		  b,
+			// 		  c = {
+			// 			  1000: function (module, exports, require) { ... }
+			// 		  },
+			// 		  d = {};
+			//		...
+			// })()
+			ModuleItem::Stmt(Stmt::Expr(ExprStmt {
+				expr: box Expr::Unary(UnaryExpr {
+					op: op!("!"),
+					arg: box Expr::Call(CallExpr {
+						callee: Callee::Expr(
+							opt_paren!(
+								box Expr::Fn(FnExpr {
+									function: box Function {
+										body: Some(BlockStmt { stmts: outer_body_stmts, .. }),
+										params: outer_func_params,
+										..
+									},
+									..
+								})
+							),
+						),
+						args: top_call_args,
+						..
+					}),
+					..
+				}),
+				..
+			})) if top_call_args.len() == 0 && outer_func_params.len() == 0 => match &mut outer_body_stmts[..] {
+				[Stmt::Decl(Decl::Var(box VarDecl { decls: var_decls, .. })), ..] => {
+					for decl in var_decls {
+						match decl {
+							VarDeclarator {
+								init: Some(box Expr::Object(ref mut obj)),
+								..
+							} if obj.props.len() != 0 => {
+								self.module_object_lit(obj);
+
+								break;
+							}
+							_ => {}
+						}
+					}
+				}
+				_ => {}
+			},
+
 			_ => {}
+		}
+	}
+
+	/// renames the module params to be (module, exports, require)
+	///
+	/// renames everything within the module
+	fn module_object_lit(&mut self, obj: &mut ObjectLit) {
+		for prop in &mut obj.props {
+			if let PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
+				key: PropName::Num(Number { value: mod_val, .. }),
+				value: box fn_expr @ (Expr::Arrow(_) | Expr::Fn(_)),
+				..
+			})) = prop
+			{
+				let mut visitor = TransformWebpackVisitor {
+					module: *mod_val,
+					rename: Mutex::new(AHashMap::default()).into(),
+					ids: Mutex::new(vec![]).into(),
+				};
+
+				match fn_expr {
+					Expr::Arrow(arrow @ ArrowExpr { params: _, .. }) => {
+						for param in &arrow.params {
+							if let Pat::Ident(BindingIdent { id, .. }) = param {
+								visitor.ids.lock().unwrap().push(id.to_id());
+							}
+						}
+
+						// visit all the children in each model to rename the variables
+						arrow.body.visit_mut_children_with(&mut visitor);
+					}
+					Expr::Fn(FnExpr {
+						function: box function @ Function { params: _, .. },
+						..
+					}) => {
+						for param in &function.params {
+							if let Param {
+								pat: Pat::Ident(BindingIdent { id, .. }),
+								..
+							} = param
+							{
+								visitor.ids.lock().unwrap().push(id.to_id());
+							}
+						}
+
+						// visit all the children in each model to rename the variables
+						function.body.visit_mut_children_with(&mut visitor);
+					}
+					_ => return,
+				};
+
+				if visitor.ids.lock().unwrap().len() > 0 {
+					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[0].to_owned(), ARG_0.into());
+				}
+				if visitor.ids.lock().unwrap().len() > 1 {
+					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[1].to_owned(), ARG_1.into());
+				}
+				if visitor.ids.lock().unwrap().len() > 2 {
+					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[2].to_owned(), ARG_2.into());
+				}
+
+				fn_expr.visit_mut_with(&mut renamer(
+					Config {
+						keep_class_names: false,
+						ignore_eval: false,
+						safari_10: false,
+						..Default::default()
+					},
+					visitor,
+				));
+			}
 		}
 	}
 }
