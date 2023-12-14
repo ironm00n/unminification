@@ -27,6 +27,97 @@ const ARG_2: &str = "require";
 
 pub struct TransformVisitor;
 
+fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
+	match stmt {
+		// converts a sequence of expressions into normal statements
+		Stmt::Expr(ExprStmt {
+			expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+			..
+		}) => {
+			for expr in seq_exprs {
+				stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+			}
+		}
+
+		// removes all but the last element in a sequence from a return statement
+		// and converts the into normal statements
+		Stmt::Return(ReturnStmt {
+			arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+			..
+		}) => {
+			for (i, expr) in exprs.iter().enumerate() {
+				if i < exprs.len() - 1 {
+					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+				} else {
+					stmts.push(Stmt::Return(ReturnStmt {
+						arg: Some(expr.clone()),
+						span: DUMMY_SP,
+					}))
+				}
+			}
+		}
+
+		// removes all but the last element in a sequence from an if statement
+		// and converts the into normal statements
+		Stmt::If(IfStmt {
+			test: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+			cons,
+			alt,
+			..
+		}) => {
+			for (i, expr) in exprs.iter().enumerate() {
+				if i < exprs.len() - 1 {
+					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+				} else {
+					stmts.push(Stmt::If(IfStmt {
+						test: expr.clone(),
+						cons: cons.clone(),
+						alt: alt.clone(),
+						span: DUMMY_SP,
+					}))
+				}
+			}
+		}
+
+		// removes all but the last element in a sequence from a switch statement
+		// and converts the into normal statements
+		Stmt::Switch(SwitchStmt {
+			discriminant: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+			cases,
+			..
+		}) => {
+			for (i, expr) in exprs.iter().enumerate() {
+				if i < exprs.len() - 1 {
+					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+				} else {
+					stmts.push(Stmt::Switch(SwitchStmt {
+						discriminant: expr.clone(),
+						cases: cases.clone(),
+						span: DUMMY_SP,
+					}))
+				}
+			}
+		}
+
+		// removes all but the last element in a sequence from a throw statement
+		// and converts the into normal statements
+		Stmt::Throw(ThrowStmt {
+			arg: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+			..
+		}) => {
+			for (i, expr) in exprs.iter().enumerate() {
+				if i < exprs.len() - 1 {
+					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+				} else {
+					stmts.push(Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }))
+				}
+			}
+		}
+
+		_ => stmts.push(stmt.clone()),
+	}
+}
+
 // see https://rustdoc.swc.rs/swc_ecma_visit/trait.VisitMut.html
 impl VisitMut for TransformVisitor {
 	noop_visit_mut_type!();
@@ -72,79 +163,50 @@ impl VisitMut for TransformVisitor {
 
 		let mut stmts_updated = Vec::with_capacity(stmts.len());
 
-		for stmt in stmts.drain(..) {
+		for mut stmt in stmts.drain(..) {
 			match stmt {
 				// converts a sequence of expressions into normal statements
-				Stmt::Expr(ExprStmt {
-					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+				Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
+				| Stmt::Return(ReturnStmt {
+					arg: Some(opt_paren!(box Expr::Seq(..))),
 					..
-				}) => {
-					for expr in seq_exprs {
-						stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr }));
-					}
-				}
-
-				// removes all but the last element in a sequence from a return statement
-				// and converts the into normal statements
-				Stmt::Return(ReturnStmt {
-					arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+				})
+				| Stmt::If(IfStmt {
+					test: opt_paren!(box Expr::Seq(..)), ..
+				})
+				| Stmt::Switch(SwitchStmt {
+					discriminant: opt_paren!(box Expr::Seq(..)),
 					..
+				})
+				| Stmt::Throw(ThrowStmt {
+					arg: opt_paren!(box Expr::Seq(..)), ..
 				}) => {
-					for (i, expr) in exprs.iter().enumerate() {
-						if i < exprs.len() - 1 {
-							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-						} else {
-							stmts_updated.push(Stmt::Return(ReturnStmt {
-								arg: Some(expr.clone()),
-								span: DUMMY_SP,
-							}))
-						}
-					}
-				}
-
-				// removes all but the last element in a sequence from an if statement
-				// and converts the into normal statements
-				Stmt::If(IfStmt {
-					test: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
-					cons,
-					alt,
-					..
-				}) => {
-					for (i, expr) in exprs.iter().enumerate() {
-						if i < exprs.len() - 1 {
-							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-						} else {
-							stmts_updated.push(Stmt::If(IfStmt {
-								test: expr.clone(),
-								cons: cons.clone(),
-								alt: alt.clone(),
-								span: DUMMY_SP,
-							}))
-						}
-					}
+					desequence_stmt(&mut stmt, &mut stmts_updated);
 				}
 
 				Stmt::If(IfStmt {
 					test,
-					cons: box Stmt::Return(ReturnStmt {
-						arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+					cons: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
+					| Stmt::Return(ReturnStmt {
+						arg: Some(opt_paren!(box Expr::Seq(..))),
 						..
-					}),
+					})
+					| Stmt::If(IfStmt {
+						test: opt_paren!(box Expr::Seq(..)), ..
+					})
+					| Stmt::Switch(SwitchStmt {
+						discriminant: opt_paren!(box Expr::Seq(..)),
+						..
+					})
+					| Stmt::Throw(ThrowStmt {
+						arg: opt_paren!(box Expr::Seq(..)), ..
+					})),
 					alt,
 					..
 				}) => {
-					let mut if_stmts = Vec::with_capacity(exprs.len() - 1);
-
-					for (i, expr) in exprs.iter().enumerate() {
-						if i < exprs.len() - 1 {
-							if_stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-						} else {
-							if_stmts.push(Stmt::Return(ReturnStmt {
-								arg: Some(expr.clone()),
-								span: DUMMY_SP,
-							}))
-						}
-					}
+					let mut if_stmts = Vec::new();
+					
+					desequence_stmt(&mut inner_stmt, &mut if_stmts);
 
 					stmts_updated.push(Stmt::If(IfStmt {
 						test,
@@ -154,41 +216,99 @@ impl VisitMut for TransformVisitor {
 					}))
 				}
 
-				// removes all but the last element in a sequence from a switch statement
-				// and converts the into normal statements
-				Stmt::Switch(SwitchStmt {
-					discriminant: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
-					cases,
+				Stmt::For(ForStmt {
+					test,
+					body: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
+					| Stmt::Return(ReturnStmt {
+						arg: Some(opt_paren!(box Expr::Seq(..))),
+						..
+					})
+					| Stmt::If(IfStmt {
+						test: opt_paren!(box Expr::Seq(..)), ..
+					})
+					| Stmt::Switch(SwitchStmt {
+						discriminant: opt_paren!(box Expr::Seq(..)),
+						..
+					})
+					| Stmt::Throw(ThrowStmt {
+						arg: opt_paren!(box Expr::Seq(..)), ..
+					})),
+					init,
+					update,
 					..
 				}) => {
-					for (i, expr) in exprs.iter().enumerate() {
-						if i < exprs.len() - 1 {
-							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-						} else {
-							stmts_updated.push(Stmt::Switch(SwitchStmt {
-								discriminant: expr.clone(),
-								cases: cases.clone(),
-								span: DUMMY_SP,
-							}))
-						}
-					}
+					let mut for_stmts = Vec::new();
+					
+					desequence_stmt(&mut inner_stmt, &mut for_stmts);
+
+					stmts_updated.push(Stmt::For(ForStmt {
+						test,
+						body: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: for_stmts })),
+						init,
+						update,
+						span: DUMMY_SP,
+					}))
 				}
 
-				// removes all but the last element in a sequence from a throw statement
-				// and converts the into normal statements
-				Stmt::Throw(ThrowStmt {
-					arg: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+				Stmt::While(WhileStmt {
+					test,
+					body: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
+					| Stmt::Return(ReturnStmt {
+						arg: Some(opt_paren!(box Expr::Seq(..))),
+						..
+					})
+					| Stmt::If(IfStmt {
+						test: opt_paren!(box Expr::Seq(..)), ..
+					})
+					| Stmt::Switch(SwitchStmt {
+						discriminant: opt_paren!(box Expr::Seq(..)),
+						..
+					})
+					| Stmt::Throw(ThrowStmt {
+						arg: opt_paren!(box Expr::Seq(..)), ..
+					})),
 					..
 				}) => {
-					for (i, expr) in exprs.iter().enumerate() {
-						if i < exprs.len() - 1 {
-							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-						} else {
-							stmts_updated.push(Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }))
-						}
-					}
+					let mut while_stmts = Vec::new();
+					
+					desequence_stmt(&mut inner_stmt, &mut while_stmts);
+
+					stmts_updated.push(Stmt::While(WhileStmt {
+						test,
+						body: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: while_stmts })),
+						span: DUMMY_SP,
+					}))
 				}
 
+				// Stmt::If(IfStmt {
+				// 	test,
+				// 	cons: box Stmt::Expr(SeqExpr {
+				// 		arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+				// 		..
+				// 	}),
+				// 	alt,
+				// 	..
+				// }) => {
+				// 	let mut if_stmts = Vec::with_capacity(exprs.len() - 1);
+
+				// 	for (i, expr) in exprs.iter().enumerate() {
+				// 		if i < exprs.len() - 1 {
+				// 			if_stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+				// 		} else {
+				// 			if_stmts.push(Stmt::Return(ReturnStmt {
+				// 				arg: Some(expr.clone()),
+				// 				span: DUMMY_SP,
+				// 			}))
+				// 		}
+				// 	}
+
+				// 	stmts_updated.push(Stmt::If(IfStmt {
+				// 		test,
+				// 		cons: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: if_stmts })),
+				// 		alt,
+				// 		span: DUMMY_SP,
+				// 	}))
+				// }
 				_ => stmts_updated.push(stmt),
 			}
 		}
