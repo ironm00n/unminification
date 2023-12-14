@@ -144,6 +144,24 @@ impl VisitMut for TransformVisitor {
 					}
 				}
 
+				// removes all but the last element in a sequence from a throw statement
+				// and converts the into normal statements
+				Stmt::Throw(ThrowStmt {
+					arg: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+					..
+				}) => {
+					for (i, expr) in exprs.iter().enumerate() {
+						if i < exprs.len() - 1 {
+							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+						} else {
+							stmts_updated.push(Stmt::Throw(ThrowStmt {
+								arg: expr.clone(),
+								span: DUMMY_SP,
+							}))
+						}
+					}
+				}
+
 				_ => stmts_updated.push(stmt),
 			}
 		}
