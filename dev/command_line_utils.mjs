@@ -14,16 +14,37 @@ export function cmd(prefix, command, args, ignore = false) {
     const thing = spawn(command, args, { stdio: ignore ? "ignore" : "pipe" });
 
     if (!ignore && thing.stdout && thing.stderr) {
+      let stdoutUsed = false,
+        stderrUsed = false;
+
       thing.stdout.on("data", (data) => {
+        console.dir(data);
+
         const tmp = `${data}`;
-        const lines = tmp.endsWith("\n") ? tmp.slice(0, -1).split("\n") : tmp.split("\n");
-        process.stdout.write(`${lines.map((line) => `${prefix} ${line}`).join("\n")}\n`);
+
+        stdoutUsed = tmp.endsWith("\n");
+
+        const lines = tmp.split("\n");
+        process.stdout.write(`${lines.map((line) => (`${prefix} ${line}`)).join("\n")}`);
       });
 
       thing.stderr.on("data", (data) => {
+        console.dir(data);
+
         const tmp = `${data}`;
+
+        console.dir(tmp.endsWith("\n"));
+
         const lines = tmp.endsWith("\n") ? tmp.slice(0, -1).split("\n") : tmp.split("\n");
         process.stderr.write(`${lines.map((line) => `${prefix} ${line}`).join("\n")}\n`);
+      });
+
+      thing.stdout.on("end", () => {
+        process.stdout.write("stdout end\n");
+      });
+
+      thing.stderr.on("end", () => {
+        process.stdout.write("stderr end\n");
       });
     }
 

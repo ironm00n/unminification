@@ -76,7 +76,7 @@ impl TransformWebpackVisitor {
 // 	}
 // }
 
-impl VisitMut for TransformWebpackVisitor /* <'_, '_> */ {
+impl VisitMut for TransformWebpackVisitor {
 	noop_visit_mut_type!();
 
 	fn visit_mut_expr(&mut self, e: &mut Expr) {

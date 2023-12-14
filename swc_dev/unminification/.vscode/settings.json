@@ -2,8 +2,8 @@
   "[rust]": {
     "editor.tabSize": 2,
     "editor.codeActionsOnSave": {
-      "source.fixAll": false,
-      "source.organizeImports": false
+      "source.fixAll": "never",
+      "source.organizeImports": "never"
     }
   },
   "git.autoRepositoryDetection": "subFolders",

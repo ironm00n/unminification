@@ -90,10 +90,7 @@ impl VisitMut for TransformVisitor {
 					Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))) => {
 						for (i, expr) in exprs.iter().enumerate() {
 							if i < exprs.len() - 1 {
-								stmts_updated.push(Stmt::Expr(ExprStmt {
-									span: DUMMY_SP,
-									expr: expr.clone(),
-								}));
+								stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
 							} else {
 								stmts_updated.push(Stmt::Return(ReturnStmt {
 									arg: Some(expr.clone()),
@@ -115,15 +112,32 @@ impl VisitMut for TransformVisitor {
 				}) => {
 					for (i, expr) in exprs.iter().enumerate() {
 						if i < exprs.len() - 1 {
-							stmts_updated.push(Stmt::Expr(ExprStmt {
-								span: DUMMY_SP,
-								expr: expr.clone(),
-							}));
+							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
 						} else {
 							stmts_updated.push(Stmt::If(IfStmt {
 								test: expr.clone(),
 								cons: cons.clone(),
 								alt: alt.clone(),
+								span: DUMMY_SP,
+							}))
+						}
+					}
+				}
+
+				// removes all but the last element in a sequence from a switch statement
+				// and converts the into normal statements
+				Stmt::Switch(SwitchStmt {
+					discriminant: opt_paren!(box Expr::Seq(SeqExpr { exprs, .. })),
+					cases,
+					..
+				}) => {
+					for (i, expr) in exprs.iter().enumerate() {
+						if i < exprs.len() - 1 {
+							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+						} else {
+							stmts_updated.push(Stmt::Switch(SwitchStmt {
+								discriminant: expr.clone(),
+								cases: cases.clone(),
 								span: DUMMY_SP,
 							}))
 						}

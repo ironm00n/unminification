@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
 import PQueue from "p-queue";
 import { colors as c } from "./colors.mjs";
-import { cmd, getNestedFilesMulti } from "./command_line_utils.mjs";
+import { cmd } from "./command_line_utils.mjs";
 
 export const concurrency = 10;
 
@@ -122,10 +122,17 @@ export async function transpile(...paths) {
 
   console.timeEnd("transpile_swc");
 
-  const src_files = await getNestedFilesMulti(...paths);
-  const dist_files = await getNestedFilesMulti(...paths.map((p) => p.replace("src/", "dist/")));
 
-  await prettierAll([...dist_files, ...src_files]);
+  console.time("format_biome")
+
+  await biomeFormatAll(...[...paths, ...paths.map((p) => p.replace("src/", "dist/"))])
+
+  console.timeEnd("format_biome")
+
+  // const src_files = await getNestedFilesMulti(...paths);
+  // const dist_files = await getNestedFilesMulti(...paths.map((p) => p.replace("src/", "dist/")));
+
+  // await prettierAll([...dist_files, ...src_files]);
 }
 
 /**
@@ -133,8 +140,36 @@ export async function transpile(...paths) {
  * @param {string} out
  */
 export async function swc($in, out) {
-  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET} ${c.GREEN}[${$in}]${c.RESET} `, "yarn", ["swc", $in, "--out-dir", out]);
+  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET} ${c.GREEN}[${$in}]${c.RESET} `, "yarn", [
+    "swc",
+    $in,
+    "--out-dir",
+    out,
+  ]);
 }
+
+/**
+ * @param {string} path 
+ */
+export async function biomeFormat(path) {
+  return cmd(`${c.BRIGHT_BLUE}format   ${c.GRAY}»${c.RESET}`, "node_modules/@biomejs/cli-linux-x64/biome", [
+    "format",
+    "--write",
+    path,
+  ]);
+}
+
+/**
+ * @param {string[]} paths
+ */
+export async function biomeFormatAll(...paths) {
+  const queue = new PQueue({ concurrency });
+
+  const promises = paths.map((path) => () => biomeFormat(path));
+
+  await queue.addAll(promises);
+}
+
 
 /**
  * @param {string} path
