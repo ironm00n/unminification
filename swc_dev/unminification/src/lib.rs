@@ -86,21 +86,21 @@ impl VisitMut for TransformVisitor {
 
 				// removes all but the last element in a sequence from a return statement
 				// and converts the into normal statements
-				Stmt::Return(ReturnStmt { ref arg, .. }) => match arg {
-					Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))) => {
-						for (i, expr) in exprs.iter().enumerate() {
-							if i < exprs.len() - 1 {
-								stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-							} else {
-								stmts_updated.push(Stmt::Return(ReturnStmt {
-									arg: Some(expr.clone()),
-									span: DUMMY_SP,
-								}))
-							}
+				Stmt::Return(ReturnStmt {
+					arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+					..
+				}) => {
+					for (i, expr) in exprs.iter().enumerate() {
+						if i < exprs.len() - 1 {
+							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+						} else {
+							stmts_updated.push(Stmt::Return(ReturnStmt {
+								arg: Some(expr.clone()),
+								span: DUMMY_SP,
+							}))
 						}
 					}
-					_ => stmts_updated.push(stmt),
-				},
+				}
 
 				// removes all but the last element in a sequence from an if statement
 				// and converts the into normal statements
@@ -122,6 +122,36 @@ impl VisitMut for TransformVisitor {
 							}))
 						}
 					}
+				}
+
+				Stmt::If(IfStmt {
+					test,
+					cons: box Stmt::Return(ReturnStmt {
+						arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
+						..
+					}),
+					alt,
+					..
+				}) => {
+					let mut if_stmts = Vec::with_capacity(exprs.len() - 1);
+
+					for (i, expr) in exprs.iter().enumerate() {
+						if i < exprs.len() - 1 {
+							if_stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
+						} else {
+							if_stmts.push(Stmt::Return(ReturnStmt {
+								arg: Some(expr.clone()),
+								span: DUMMY_SP,
+							}))
+						}
+					}
+
+					stmts_updated.push(Stmt::If(IfStmt {
+						test,
+						cons: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: if_stmts })),
+						alt,
+						span: DUMMY_SP,
+					}))
 				}
 
 				// removes all but the last element in a sequence from a switch statement
@@ -154,10 +184,7 @@ impl VisitMut for TransformVisitor {
 						if i < exprs.len() - 1 {
 							stmts_updated.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
 						} else {
-							stmts_updated.push(Stmt::Throw(ThrowStmt {
-								arg: expr.clone(),
-								span: DUMMY_SP,
-							}))
+							stmts_updated.push(Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }))
 						}
 					}
 				}
