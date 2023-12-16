@@ -1,7 +1,7 @@
 // @ts-check
-import { colors as c } from "../dev/colors.mjs";
-import { cmd, output_measure } from "../dev/command_line_utils.mjs";
-import { download, downloadInline, folder, getDiscord, getUrls, transpile } from "../dev/update_utils.mjs";
+import { colors as c } from "./util/colors.mjs";
+import { cmd, output_measure } from "./util/command_line_utils.mjs";
+import { download, downloadInline, folder, getDiscord, getUrls, transpile } from "./util/update_utils.mjs";
 
 performance.mark("update_normal");
 

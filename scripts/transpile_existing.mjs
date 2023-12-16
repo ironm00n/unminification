@@ -1,7 +1,7 @@
 // @ts-check
-import { colors as c } from "../dev/colors.mjs";
-import { cmd, output_measure } from "../dev/command_line_utils.mjs";
-import { transpile } from "../dev/update_utils.mjs";
+import { colors as c } from "./util/colors.mjs";
+import { cmd, output_measure } from "./util/command_line_utils.mjs";
+import { transpile } from "./util/update_utils.mjs";
 
 const ALL = process.argv.includes("--all");
 

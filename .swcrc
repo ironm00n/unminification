@@ -5,7 +5,7 @@
     "preserveAllComments": true,
     "experimental": {
       "plugins": [
-        ["/home/ironmoon/projects/discord-files/swc_dev/unminification/target/wasm32-wasi/release/unminification.wasm", {}]
+        ["/home/ironmoon/projects/discord-files/unminification/target/wasm32-wasi/release/unminification.wasm", {}]
       ]
     }
   },
