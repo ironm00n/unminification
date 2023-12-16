@@ -15,6 +15,7 @@
   },
   "scripts": {
     "fetch": "node scripts/update.mjs",
+    "fetch:other": "node scripts/update.other.mjs",
     "transform": "node scripts/transform_existing.mjs"
   },
   "packageManager": "yarn@4.0.2",

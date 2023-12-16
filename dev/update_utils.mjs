@@ -3,12 +3,14 @@ import { mkdir, writeFile } from "fs/promises";
 import { parse } from "node-html-parser";
 import PQueue from "p-queue";
 import { colors as c } from "./colors.mjs";
-import { cmd } from "./command_line_utils.mjs";
+import { cmd, output_measure } from "./command_line_utils.mjs";
 
-export const concurrency = 10;
+export const CONCURRENCY = 10;
+export const DISCORD_URL = "https://canary.discord.com";
+export const WEBPACK_PREFIXES = ["app", "sentry", "shared", "web"];
 
 export async function getDiscord() {
-  const page = await fetch("https://canary.discord.com/app").then((res) => res.text());
+  const page = await fetch(`${DISCORD_URL}/app`).then((res) => res.text());
   return parse(page);
 }
 
@@ -41,7 +43,7 @@ export async function downloadInline(root) {
     .filter((script) => script.innerHTML)
     .map((script) => script.innerHTML);
 
-  const queue = new PQueue({ concurrency });
+  const queue = new PQueue({ concurrency: CONCURRENCY });
 
   const promises = scripts.map((script) => () => {
     const name = `inline-${scripts.indexOf(script)}.js`;
@@ -72,18 +74,16 @@ export const folder = `${year}/${month}-${day}_${hour}:${minute}`;
  * @param {string[]} urls
  */
 export async function download(urls) {
-  const queue = new PQueue({ concurrency });
+  const queue = new PQueue({ concurrency: CONCURRENCY });
 
   const promises = urls.map((url) => async () => {
-    const res = await fetch(`https://canary.discord.com${url}`).then((r) => r.text());
+    const res = await fetch(`${DISCORD_URL}${url}`).then((r) => r.text());
 
     const archive = url.substring("/assets/".length);
     const current = (() => {
       const first = url.split(".")[0].replace("/assets/", "");
 
-      // console.log(first);
-
-      if (["app", "sentry", "shared", "web"].includes(first)) return `current-${first}.js`;
+      if (WEBPACK_PREFIXES.includes(first)) return `current-${first}.js`;
       else return `current-${urls.indexOf(url)}.js`;
     })();
 
@@ -115,24 +115,18 @@ export async function createFile(archiveName, currentName, content) {
  * @param {string[]} paths
  */
 export async function transpile(...paths) {
-  console.time("transpile_swc");
+  performance.mark("transpile");
 
   // no need to queue swc, it is fast enough on its own
   await Promise.all(paths.map((path) => swc(path, "dist")));
 
-  console.timeEnd("transpile_swc");
+  performance.mark("swc");
+  output_measure("transpilation:", "transpile", "swc");
 
+  await biomeFormatAll(...[...paths, ...paths.map((p) => p.replace("src/", "dist/"))]);
 
-  console.time("format_biome")
-
-  await biomeFormatAll(...[...paths, ...paths.map((p) => p.replace("src/", "dist/"))])
-
-  console.timeEnd("format_biome")
-
-  // const src_files = await getNestedFilesMulti(...paths);
-  // const dist_files = await getNestedFilesMulti(...paths.map((p) => p.replace("src/", "dist/")));
-
-  // await prettierAll([...dist_files, ...src_files]);
+  performance.mark("biome");
+  output_measure("formatting:", "swc", "biome");
 }
 
 /**
@@ -140,7 +134,7 @@ export async function transpile(...paths) {
  * @param {string} out
  */
 export async function swc($in, out) {
-  return cmd(`${c.CYAN}swc      ${c.GRAY}»${c.RESET} ${c.GREEN}[${$in}]${c.RESET} `, "yarn", [
+  return cmd({ prefix: `${c.CYAN}swc      ${c.GRAY}»${c.RESET}`, postfix: `${c.GREEN}[${$in}]${c.RESET}` }, "yarn", [
     "swc",
     $in,
     "--out-dir",
@@ -149,42 +143,23 @@ export async function swc($in, out) {
 }
 
 /**
- * @param {string} path 
+ * @param {string} path
  */
 export async function biomeFormat(path) {
-  return cmd(`${c.BRIGHT_BLUE}format   ${c.GRAY}»${c.RESET}`, "node_modules/@biomejs/cli-linux-x64/biome", [
-    "format",
-    "--write",
-    path,
-  ]);
+  return cmd(
+    { prefix: `${c.BRIGHT_BLUE}format   ${c.GRAY}»${c.RESET}`, postfix: `${c.GREEN}[${path}]${c.RESET}` },
+    "node_modules/@biomejs/cli-linux-x64/biome",
+    ["format", "--write", path],
+  );
 }
 
 /**
  * @param {string[]} paths
  */
 export async function biomeFormatAll(...paths) {
-  const queue = new PQueue({ concurrency });
+  const queue = new PQueue({ concurrency: CONCURRENCY });
 
   const promises = paths.map((path) => () => biomeFormat(path));
-
-  await queue.addAll(promises);
-}
-
-
-/**
- * @param {string} path
- */
-export async function prettier(path) {
-  return cmd(`${c.BRIGHT_BLUE}prettier ${c.GRAY}»${c.RESET}`, "node_modules/.bin/prettier", [path, "--write"]);
-}
-
-/**
- * @param {string[]} files
- */
-export async function prettierAll(files) {
-  const queue = new PQueue({ concurrency });
-
-  const promises = files.map((file) => () => prettier(file));
 
   await queue.addAll(promises);
 }

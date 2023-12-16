@@ -5,50 +5,45 @@ import { readdir, stat } from "fs/promises";
 import path from "path";
 
 /**
- * @param {string} prefix
+ * @typedef {Object} CommandOptions
+ * @prop {string} prefix
+ * @prop {string} postfix
+ */
+
+/**
+ * @param {string|CommandOptions} options either a prefix or an object with a prefix and postfix
  * @param {string} command
  * @param {string[]} args
  */
-export function cmd(prefix, command, args, ignore = false) {
+export function cmd(options, command, args, ignore = false) {
+  const opt = typeof options === "string" ? { prefix: options, postfix: "" } : options;
+
   return new Promise((resolve, reject) => {
-    const thing = spawn(command, args, { stdio: ignore ? "ignore" : "pipe" });
+    const childProcess = spawn(command, args, { stdio: ignore ? "ignore" : "pipe" });
 
-    if (!ignore && thing.stdout && thing.stderr) {
-      let stdoutUsed = false,
-        stderrUsed = false;
+    if (!ignore && childProcess.stdout && childProcess.stderr) {
+      childProcess.stdout.on("data", (data) => {
+        const lines = `${data}`
+          .split("\n")
+          .filter((line, i, arr) => i < arr.length - 1 && line.length > 0)
+          .map((line) => `${opt.prefix} ${line}${opt.postfix ? ` ${opt.postfix}` : ""}\n`)
+          .join("");
 
-      thing.stdout.on("data", (data) => {
-        console.dir(data);
-
-        const tmp = `${data}`;
-
-        stdoutUsed = tmp.endsWith("\n");
-
-        const lines = tmp.split("\n");
-        process.stdout.write(`${lines.map((line) => (`${prefix} ${line}`)).join("\n")}`);
+        process.stdout.write(lines);
       });
 
-      thing.stderr.on("data", (data) => {
-        console.dir(data);
+      childProcess.stderr.on("data", (data) => {
+        const lines = `${data}`
+          .split("\n")
+          .filter((line, i, arr) => i < arr.length - 1 && line.length > 0)
+          .map((line) => `${opt.prefix} ${line}${opt.postfix ? ` ${opt.postfix}` : ""}\n`)
+          .join("");
 
-        const tmp = `${data}`;
-
-        console.dir(tmp.endsWith("\n"));
-
-        const lines = tmp.endsWith("\n") ? tmp.slice(0, -1).split("\n") : tmp.split("\n");
-        process.stderr.write(`${lines.map((line) => `${prefix} ${line}`).join("\n")}\n`);
-      });
-
-      thing.stdout.on("end", () => {
-        process.stdout.write("stdout end\n");
-      });
-
-      thing.stderr.on("end", () => {
-        process.stdout.write("stderr end\n");
+        process.stderr.write(lines);
       });
     }
 
-    thing.on("close", (code) => {
+    childProcess.on("close", (code) => {
       if (code === 0) {
         resolve(code);
       } else {
@@ -56,10 +51,24 @@ export function cmd(prefix, command, args, ignore = false) {
       }
     });
 
-    thing.on("error", (err) => {
+    childProcess.on("error", (err) => {
       reject(err);
     });
   });
+}
+
+/**
+ * @param {string} message The message to log
+ * @param {string} begin The begin mark
+ * @param {string} [end] The end mark
+ * @param {boolean} [newline] Whether to include a newline
+ */
+export function output_measure(message, begin, end, newline = true) {
+  const { duration } = performance.measure(Symbol().toString(), begin, end);
+
+  const seconds = (duration / 1000).toLocaleString("en-US", { maximumFractionDigits: 3 });
+
+  process.stdout.write(`${message} ${seconds}s${newline ? "\n" : ""}`);
 }
 
 /**
@@ -85,6 +94,9 @@ export async function getNestedFilesMulti(...dirs) {
   return (await Promise.all(dirs.map((d) => getNestedFilesSorted(d)))).flat();
 }
 
+/**
+ * @param {string} dir
+ */
 export async function getNestedFilesSorted(dir) {
   return (await getNestedFiles(dir)).sort((a, b) => b.localeCompare(a, "en-US", { numeric: true }));
 }

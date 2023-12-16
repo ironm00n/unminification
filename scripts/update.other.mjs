@@ -1,16 +1,18 @@
 // @ts-check
 
-console.time("update_other");
+const ALL = process.argv.includes("--all");
 
 import { mkdir, readFile, writeFile } from "fs/promises";
 import PQueue from "p-queue";
 import { colors as c } from "../dev/colors.mjs";
-import { cmd, getNestedFiles } from "../dev/command_line_utils.mjs";
-import { concurrency, transpile } from "../dev/update_utils.mjs";
+import { cmd, getNestedFiles, output_measure } from "../dev/command_line_utils.mjs";
+import { CONCURRENCY, transpile } from "../dev/update_utils.mjs";
+
+performance.mark("update_other");
 
 const currentWeb = (await readFile("./dist/current/current-web.js")).toString().split("\n");
 
-console.log(currentWeb.length);
+console.log(`current-web.js has ${currentWeb.length.toLocaleString()} lines`);
 
 /**
  * @type {{name: string, file: string}[]}
@@ -23,25 +25,23 @@ try {
   console.log(`Couldn't delete old ./src/other ${error}`);
 }
 
+performance.mark("removed_old");
+output_measure("remove:", "update_other", "removed_old");
+
 let match1 = false;
 let match2 = false;
 for (const line of currentWeb) {
   if (line.match(/\s*.\.u = function \(e\) \{/)) {
     match1 = true;
-    console.log("match1");
   } else if (line.match(/return {/) && match1) {
     match2 = true;
-    console.log("match2");
   } else if (line.match(/}\[e\];/)) {
-    console.log("end");
     break;
   } else if (!(match1 && match2)) {
-    // console.log("match-reset");
     match1 = match2 = false;
   }
 
   if (match1 && match2) {
-    console.log("match1 && match2");
     const regex = /.*?(\d+): "(.*)\.js",/;
     const match = line.match(regex);
     if (match) {
@@ -80,7 +80,7 @@ async function createFile(other, all, content) {
 
 const allDist = await getNestedFiles("./dist/all");
 
-const queue = new PQueue({ concurrency });
+const queue = new PQueue({ concurrency: CONCURRENCY });
 
 const promises = otherFiles.map(({ file: all, name: other }) => async () => {
   let already = false;
@@ -97,12 +97,15 @@ const promises = otherFiles.map(({ file: all, name: other }) => async () => {
 
 await queue.addAll(promises);
 
+performance.mark("downloaded");
+output_measure("download:", "removed_old", "downloaded");
+
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
 
-if (process.argv.includes("--all")) {
+if (ALL) {
   await transpile("src/other", "src/all");
 } else {
   await transpile("src/other");
 }
 
-console.timeEnd("update_other");
+output_measure("total:", "update_other");

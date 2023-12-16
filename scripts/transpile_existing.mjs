@@ -1,16 +1,33 @@
 // @ts-check
 import { colors as c } from "../dev/colors.mjs";
-import { cmd } from "../dev/command_line_utils.mjs";
-import { transpile } from '../dev/update_utils.mjs';
+import { cmd, output_measure } from "../dev/command_line_utils.mjs";
+import { transpile } from "../dev/update_utils.mjs";
 
-console.time("transpile_existing");
+const ALL = process.argv.includes("--all");
 
-console.log(`${c.BRIGHT_MAGENTA} Removing old dist folder...${c.RESET}`);
+performance.mark("transpile_existing");
 
-await cmd(``, "yarn", ["rimraf", "dist"]);
+console.log(`${c.BRIGHT_MAGENTA}Removing old dist folder...${c.RESET}`);
 
-console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESET}`);
+try {
+  if (ALL) {
+    await cmd(`${c.BRIGHT_RED}remove dist${c.RESET}`, "yarn", ["rimraf", "dist"]);
+  } else {
+    await Promise.allSettled([
+      cmd(`[${c.BRIGHT_RED}remove dist/current${c.RESET}]`, "yarn", ["rimraf", "dist/current"]),
+      cmd(`[${c.BRIGHT_RED}remove dist/other${c.RESET}]`, "yarn", ["rimraf", "dist/other"]),
+    ]);
+  }
+} catch (e) {
+  console.error("Error removing old files: ", e);
+}
 
-await transpile("./src/current", "./src/other")
+console.log(`${c.BRIGHT_MAGENTA}Transpiling and formatting all files...${c.RESET}`);
 
-console.timeEnd("transpile_existing");
+if (ALL) {
+  await transpile("./src");
+} else {
+  await transpile("./src/current", "./src/other");
+}
+
+output_measure("total:", "transpile_existing");
