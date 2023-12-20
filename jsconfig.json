@@ -5,5 +5,5 @@
     "moduleResolution": "Node",
     "resolveJsonModule": true
   },
-  "exclude": ["dist", "src", "node_modules", "swc_dev"]
+  "exclude": ["dist", "src", "node_modules", "unminification"]
 }
