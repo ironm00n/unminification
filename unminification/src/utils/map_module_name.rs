@@ -196,6 +196,8 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"693523" => Some("CHROME_VERSION"),
 		"106106" => Some("IS_NODE"),
 		"528151" => Some("arrayMethodIsStrict"),
+		"404008" => Some("ChannelUtils"),
+		"90915" => Some("Routing"),
 
 		// things with named loggers (new Logger.default("...")), dup: 988721, 546206
 		"40566" => Some("MessageRoundtripTrackerStore"),

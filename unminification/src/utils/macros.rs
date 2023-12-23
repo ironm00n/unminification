@@ -7,6 +7,22 @@ macro_rules! opt_paren {
 }
 
 #[macro_export]
+macro_rules! opt_parens {
+	($match:pat_param) => {
+		box Expr::Paren(ParenExpr {
+			expr: box Expr::Paren(ParenExpr {
+				expr: box Expr::Paren(ParenExpr {
+					expr: $match, 
+					..
+				}) | $match,
+				..
+			}) | $match, 
+			..
+		}) | $match
+	};
+}
+
+#[macro_export]
 /// checks if an ident is equal to another or to a string
 macro_rules! ident_eq {
 	($a:ident, $b:ident) => {

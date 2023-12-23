@@ -17,7 +17,7 @@
   "scripts": {
     "fetch": "node scripts/update.mjs",
     "fetch:other": "node scripts/update.other.mjs",
-    "transform": "node scripts/transform_existing.mjs"
+    "existing": "node scripts/transpile_existing.mjs"
   },
   "packageManager": "yarn@4.0.2",
   "private": true
