@@ -25,6 +25,39 @@ const ARG_0: &str = "module";
 const ARG_1: &str = "exports";
 const ARG_2: &str = "require";
 
+macro_rules! handle_seq_expr {
+	($exprs:expr, $stmts:ident, $wrap:expr) => {
+		for (i, expr) in $exprs.iter().enumerate() {
+			if i < $exprs.len() - 1 {
+				$stmts.push(Stmt::Expr(ExprStmt { expr: expr.clone(), span: DUMMY_SP }));
+			} else {
+				$stmts.push($wrap(expr.clone()));
+			}
+		}
+	};
+}
+
+macro_rules! expr_stmt {
+	($expr:expr) => {
+		Stmt::Expr(ExprStmt {
+			expr: Box::new($expr),
+			span: DUMMY_SP,
+		})
+	};
+}
+
+macro_rules! stmt_match {
+	() => {
+		Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
+		| Stmt::Expr(ExprStmt { expr: box Expr::Assign(AssignExpr { right: opt_parens!(box Expr::Seq(..)), .. }), .. })
+		| Stmt::ForIn(ForInStmt { right: opt_parens!(box Expr::Seq(..)), .. })
+		| Stmt::Return(ReturnStmt { arg: Some(opt_parens!(box Expr::Seq(..))), .. })
+		| Stmt::If(IfStmt { test: opt_parens!(box Expr::Seq(..)), .. })
+		| Stmt::Switch(SwitchStmt { discriminant: opt_parens!(box Expr::Seq(..)), .. })
+		| Stmt::Throw(ThrowStmt { arg: opt_parens!(box Expr::Seq(..)), .. })
+	};
+}
+
 pub struct TransformVisitor;
 
 fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
@@ -39,6 +72,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}
 		}
 
+		// assignment statement with sequence expressions
 		Stmt::Expr(ExprStmt {
 			expr: box Expr::Assign(AssignExpr {
 				op,
@@ -48,21 +82,44 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}),
 			..
 		}) => {
-			for (i, expr) in exprs.iter().enumerate() {
-				if i < exprs.len() - 1 {
-					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-				} else {
-					stmts.push(Stmt::Expr(ExprStmt {
-						expr: Box::new(Expr::Assign(AssignExpr {
-							op: op.clone(),
-							left: left.clone(),
-							right: expr.clone(),
-							span: DUMMY_SP,
-						})),
-						span: DUMMY_SP,
-					}))
-				}
-			}
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| expr_stmt!(Expr::Assign(AssignExpr {
+				op: op.clone(),
+				left: left.clone(),
+				right: expr.clone(),
+				span: DUMMY_SP,
+			})));
+		}
+
+		// moves all but the last expression in the right side of a for in loop 
+		Stmt::ForIn(ForInStmt {
+			left,
+			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+			body,
+			..
+		}) => {
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::ForIn(ForInStmt {
+				left: left.clone(),
+				right: expr.clone(),
+				body: body.clone(),
+				span: DUMMY_SP,
+			}));
+		}
+
+		// moves all but the last expression in the right side of a for of loop 
+		Stmt::ForOf(ForOfStmt {
+			left,
+			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+			body,
+			is_await,
+			..
+		}) => {
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::ForOf(ForOfStmt {
+				left: left.clone(),
+				right: expr.clone(),
+				body: body.clone(),
+				is_await: is_await.clone(),
+				span: DUMMY_SP,
+			}));
 		}
 
 		// removes all but the last element in a sequence from a return statement
@@ -71,16 +128,10 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
 			..
 		}) => {
-			for (i, expr) in exprs.iter().enumerate() {
-				if i < exprs.len() - 1 {
-					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-				} else {
-					stmts.push(Stmt::Return(ReturnStmt {
-						arg: Some(expr.clone()),
-						span: DUMMY_SP,
-					}))
-				}
-			}
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Return(ReturnStmt {
+				arg: Some(expr.clone()),
+				span: DUMMY_SP,
+			}));
 		}
 
 		// removes all but the last element in a sequence from an if statement
@@ -91,18 +142,12 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			alt,
 			..
 		}) => {
-			for (i, expr) in exprs.iter().enumerate() {
-				if i < exprs.len() - 1 {
-					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-				} else {
-					stmts.push(Stmt::If(IfStmt {
-						test: expr.clone(),
-						cons: cons.clone(),
-						alt: alt.clone(),
-						span: DUMMY_SP,
-					}))
-				}
-			}
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::If(IfStmt {
+				test: expr.clone(),
+				cons: cons.clone(),
+				alt: alt.clone(),
+				span: DUMMY_SP,
+			}));
 		}
 
 		// removes all but the last element in a sequence from a switch statement
@@ -112,17 +157,11 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			cases,
 			..
 		}) => {
-			for (i, expr) in exprs.iter().enumerate() {
-				if i < exprs.len() - 1 {
-					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-				} else {
-					stmts.push(Stmt::Switch(SwitchStmt {
-						discriminant: expr.clone(),
-						cases: cases.clone(),
-						span: DUMMY_SP,
-					}))
-				}
-			}
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Switch(SwitchStmt {
+				discriminant: expr.clone(),
+				cases: cases.clone(),
+				span: DUMMY_SP,
+			}));
 		}
 
 		// removes all but the last element in a sequence from a throw statement
@@ -131,13 +170,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			arg: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
 			..
 		}) => {
-			for (i, expr) in exprs.iter().enumerate() {
-				if i < exprs.len() - 1 {
-					stmts.push(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr: expr.clone() }));
-				} else {
-					stmts.push(Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }))
-				}
-			}
+			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }));
 		}
 
 		_ => stmts.push(stmt.clone()),
@@ -192,50 +225,13 @@ impl VisitMut for TransformVisitor {
 		for mut stmt in stmts.drain(..) {
 			match stmt {
 				// converts a sequence of expressions into normal statements
-				Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
-				| Stmt::Expr(ExprStmt {
-					expr: box Expr::Assign(AssignExpr {
-						right: opt_parens!(box Expr::Seq(..)),
-						..
-					}),
-					..
-				})
-				| Stmt::Return(ReturnStmt {
-					arg: Some(opt_parens!(box Expr::Seq(..))),
-					..
-				})
-				| Stmt::If(IfStmt {
-					test: opt_parens!(box Expr::Seq(..)),
-					..
-				})
-				| Stmt::Switch(SwitchStmt {
-					discriminant: opt_parens!(box Expr::Seq(..)),
-					..
-				})
-				| Stmt::Throw(ThrowStmt {
-					arg: opt_parens!(box Expr::Seq(..)), ..
-				}) => {
+				stmt_match!() => {
 					desequence_stmt(&mut stmt, &mut stmts_updated);
 				}
 
 				Stmt::If(IfStmt {
 					test,
-					cons: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
-					| Stmt::Return(ReturnStmt {
-						arg: Some(opt_parens!(box Expr::Seq(..))),
-						..
-					})
-					| Stmt::If(IfStmt {
-						test: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Switch(SwitchStmt {
-						discriminant: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Throw(ThrowStmt {
-						arg: opt_parens!(box Expr::Seq(..)), ..
-					})),
+					cons: mut inner_stmt @ box (stmt_match!()),
 					alt,
 					..
 				}) => {
@@ -253,22 +249,7 @@ impl VisitMut for TransformVisitor {
 
 				Stmt::For(ForStmt {
 					test,
-					body: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
-					| Stmt::Return(ReturnStmt {
-						arg: Some(opt_parens!(box Expr::Seq(..))),
-						..
-					})
-					| Stmt::If(IfStmt {
-						test: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Switch(SwitchStmt {
-						discriminant: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Throw(ThrowStmt {
-						arg: opt_parens!(box Expr::Seq(..)), ..
-					})),
+					body: mut inner_stmt @ box (stmt_match!()),
 					init,
 					update,
 					..
@@ -288,22 +269,7 @@ impl VisitMut for TransformVisitor {
 
 				Stmt::While(WhileStmt {
 					test,
-					body: mut inner_stmt @ box (Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
-					| Stmt::Return(ReturnStmt {
-						arg: Some(opt_parens!(box Expr::Seq(..))),
-						..
-					})
-					| Stmt::If(IfStmt {
-						test: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Switch(SwitchStmt {
-						discriminant: opt_parens!(box Expr::Seq(..)),
-						..
-					})
-					| Stmt::Throw(ThrowStmt {
-						arg: opt_parens!(box Expr::Seq(..)), ..
-					})),
+					body: mut inner_stmt @ box (stmt_match!()),
 					..
 				}) => {
 					let mut while_stmts = Vec::new();

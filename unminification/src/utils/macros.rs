@@ -12,11 +12,11 @@ macro_rules! opt_parens {
 		box Expr::Paren(ParenExpr {
 			expr: box Expr::Paren(ParenExpr {
 				expr: box Expr::Paren(ParenExpr {
-					expr: $match, 
+					expr: $match,
 					..
 				}) | $match,
 				..
-			}) | $match, 
+			}) | $match,
 			..
 		}) | $match
 	};
