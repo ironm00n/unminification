@@ -1,5 +1,7 @@
 // todo: refactor, consolidate with helpers, etc.
 
+use std::panic;
+
 use crate::{add_to_rename_self, ident_eq, renamer::TransformWebpackVisitor, utils::map_module_name::map_module_name};
 use swc_core::ecma::{
 	ast::*,
@@ -202,12 +204,45 @@ impl VisitMut for TransformWebpackVisitor {
 				_ => {}
 			},
 
-			// let { foo: foo_bar } = bar;
+			// let { foo: bar_foo } = bar;
 			VarDeclarator {
 				name: Pat::Object(ObjectPat { props, .. }),
-				init: Option::Some(box Expr::Ident(init_ident)),
+				init: Option::Some(box init @ Expr::Ident(..))
+				| Option::Some(
+					box init @ Expr::Member(MemberExpr {
+						obj: box Expr::Ident(..),
+						prop: MemberProp::Ident(..),
+						..
+					}),
+				),
 				..
 			} => {
+				let base_name = match init {
+					Expr::Ident(ident) => {
+						if ident_eq!(ident, "window") {
+							format!("")
+						} else {
+							format!("{}", ident.sym)
+						}
+					}
+					Expr::Member(MemberExpr {
+						obj: box Expr::Ident(obj_ident),
+						prop: MemberProp::Ident(prop_ident),
+						..
+					}) => {
+						if ident_eq!(prop_ident, "default") {
+							// ignore default export in name
+							format!("{}", obj_ident.sym)
+						} else if ident_eq!(obj_ident, "window") {
+							format!("{}", prop_ident.sym)
+						} else {
+							format!("{}_{}", obj_ident.sym, prop_ident.sym)
+						}
+					}
+
+					_ => panic!("match failed"),
+				};
+
 				for prop in props {
 					match prop {
 						ObjectPatProp::KeyValue(KeyValuePatProp {
@@ -218,7 +253,7 @@ impl VisitMut for TransformWebpackVisitor {
 								..
 							}),
 						}) => {
-							let new_name = &JsWord::from(format!("{}_{}", init_ident.sym, prop_key.sym));
+							let new_name = &JsWord::from(format!("{}_{}", base_name, prop_key.sym));
 
 							add_to_rename!("let-destructure", bind_ident, new_name);
 						}
@@ -226,7 +261,7 @@ impl VisitMut for TransformWebpackVisitor {
 							arg: box Pat::Ident(BindingIdent { id: rest_bind_ident, .. }),
 							..
 						}) => {
-							let new_name = &JsWord::from(format!("{}__rest", init_ident.sym));
+							let new_name = &JsWord::from(format!("{}__rest", base_name));
 
 							add_to_rename!("let-destructure-rest", rest_bind_ident, new_name);
 						}
@@ -234,6 +269,7 @@ impl VisitMut for TransformWebpackVisitor {
 					}
 				}
 			}
+
 			_ => {}
 		}
 	}
