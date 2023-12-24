@@ -6,6 +6,7 @@ use swc_core::{
 	},
 };
 
+pub(crate) mod compatibility;
 pub(crate) mod desequence;
 pub(crate) mod restore_literals;
 pub(crate) mod webpack_modules;
@@ -22,6 +23,12 @@ impl VisitMut for TransformVisitor {
 		self.restore_infinity(expr);
 
 		expr.visit_mut_children_with(self);
+	}
+
+	fn visit_mut_prop(&mut self, prop: &mut Prop) {
+		self.obj_method(prop);
+
+		prop.visit_mut_children_with(self);
 	}
 
 	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {

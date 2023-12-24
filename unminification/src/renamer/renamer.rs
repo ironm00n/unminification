@@ -85,17 +85,27 @@ impl VisitMut for TransformWebpackVisitor {
 				}] if exports_sym.to_string() == self.ids.lock().unwrap()[1].0.to_string() => {
 					for prop in props {
 						match prop {
-							PropOrSpread::Prop(box Prop::KeyValue(KeyValueProp {
-								key: PropName::Ident(Ident { sym: ref export_name_ident, .. }),
-								value: box Expr::Fn(FnExpr {
+							PropOrSpread::Prop(
+								box Prop::KeyValue(KeyValueProp {
+									key: PropName::Ident(Ident { sym: ref export_name_ident, .. }),
+									value: box Expr::Fn(FnExpr {
+										function: box Function {
+											params: func_params,
+											body: Some(BlockStmt { stmts: func_stmts, .. }),
+											..
+										},
+										..
+									}),
+								})
+								| box Prop::Method(MethodProp {
+									key: PropName::Ident(Ident { sym: ref export_name_ident, .. }),
 									function: box Function {
 										params: func_params,
 										body: Some(BlockStmt { stmts: func_stmts, .. }),
 										..
 									},
-									..
 								}),
-							})) if func_params.len() == 0 => match &mut func_stmts[..] {
+							) if func_params.len() == 0 => match &mut func_stmts[..] {
 								[Stmt::Return(ReturnStmt {
 									arg: Some(box Expr::Ident(from_ident)),
 									..
