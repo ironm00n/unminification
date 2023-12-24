@@ -1,0 +1,60 @@
+use swc_core::{
+	common::DUMMY_SP,
+	ecma::{
+		ast::*,
+		visit::{noop_visit_mut_type, VisitMut, VisitMutWith},
+	},
+};
+
+pub(crate) mod desequence;
+pub(crate) mod restore_literals;
+pub(crate) mod webpack_modules;
+
+pub struct TransformVisitor;
+
+// see https://rustdoc.swc.rs/swc_ecma_visit/trait.VisitMut.html
+impl VisitMut for TransformVisitor {
+	noop_visit_mut_type!();
+
+	fn visit_mut_expr(&mut self, expr: &mut Expr) {
+		self.restore_booleans(expr);
+		self.restore_undefined(expr);
+		self.restore_infinity(expr);
+
+		expr.visit_mut_children_with(self);
+	}
+
+	fn visit_mut_module_item(&mut self, module_item: &mut ModuleItem) {
+		module_item.visit_mut_children_with(self);
+
+		self.webpack_modules(module_item);
+	}
+
+	fn visit_mut_module_items(&mut self, module_items: &mut Vec<ModuleItem>) {
+		module_items.visit_mut_children_with(self);
+
+		let mut stmts_updated = Vec::with_capacity(module_items.len());
+
+		for module_item in module_items.drain(..) {
+			match module_item {
+				ModuleItem::Stmt(Stmt::Expr(ExprStmt {
+					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					..
+				})) => {
+					for expr in seq_exprs {
+						stmts_updated.push(ModuleItem::Stmt(Stmt::Expr(ExprStmt { span: DUMMY_SP, expr })));
+					}
+				}
+				_ => stmts_updated.push(module_item),
+			}
+		}
+
+		*module_items = stmts_updated;
+	}
+
+	fn visit_mut_stmts(&mut self, stmts: &mut Vec<Stmt>) {
+		stmts.visit_mut_children_with(self);
+
+		self.desequence_stmts(stmts);
+	}
+}
