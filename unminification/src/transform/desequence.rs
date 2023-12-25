@@ -1,6 +1,6 @@
 use swc_core::{common::DUMMY_SP, ecma::ast::*};
 
-use crate::{opt_paren,opt_parens, TransformVisitor};
+use crate::{opt_paren, opt_parens, TransformVisitor};
 
 macro_rules! handle_seq_expr {
 	($exprs:expr, $stmts:ident, $wrap:expr) => {
@@ -165,6 +165,26 @@ impl TransformVisitor {
 
 				Stmt::If(IfStmt {
 					test,
+					cons: mut cons_inner_stmt @ box (stmt_match!()),
+					alt: Some(mut alt_inner_stmt @ box (stmt_match!())),
+					..
+				}) => {
+					let mut if_stmts = Vec::new();
+					let mut else_stmts = Vec::new();
+
+					desequence_stmt(&mut cons_inner_stmt, &mut if_stmts);
+					desequence_stmt(&mut alt_inner_stmt, &mut else_stmts);
+
+					stmts_updated.push(Stmt::If(IfStmt {
+						test,
+						cons: Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP })),
+						alt: Some(Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP }))),
+						span: DUMMY_SP,
+					}))
+				}
+
+				Stmt::If(IfStmt {
+					test,
 					cons: mut inner_stmt @ box (stmt_match!()),
 					alt,
 					..
@@ -175,8 +195,26 @@ impl TransformVisitor {
 
 					stmts_updated.push(Stmt::If(IfStmt {
 						test,
-						cons: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: if_stmts })),
+						cons: Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP })),
 						alt,
+						span: DUMMY_SP,
+					}))
+				}
+
+				Stmt::If(IfStmt {
+					test,
+					cons,
+					alt: Some(mut inner_stmt @ box (stmt_match!())),
+					..
+				}) => {
+					let mut else_stmts = Vec::new();
+
+					desequence_stmt(&mut inner_stmt, &mut else_stmts);
+
+					stmts_updated.push(Stmt::If(IfStmt {
+						test,
+						cons,
+						alt: Some(Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP }))),
 						span: DUMMY_SP,
 					}))
 				}

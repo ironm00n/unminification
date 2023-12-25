@@ -1,11 +1,9 @@
-
 use swc_core::{
 	common::DUMMY_SP,
 	ecma::{ast::*, atoms::js_word},
 };
 
 use crate::TransformVisitor;
-
 
 impl TransformVisitor {
 	/// - `!0` ➞ `true`

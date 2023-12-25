@@ -1,4 +1,3 @@
-pub(crate) mod exports;
 pub(crate) mod renamer;
 
 use std::sync::{Arc, Mutex};
@@ -21,14 +20,17 @@ impl Renamer for TransformWebpackVisitor {
 
 	fn new_name_for(&self, orig: &Id, n: &mut usize) -> JsWord {
 		let rename = self.rename.lock().unwrap();
-		if let Some(name) = rename.get(orig) {
-			let res = if *n == 0 { name.clone() } else { format!("{}{}", name, n).into() };
-			*n += 1;
-			res
-		} else {
-			let res = if *n == 0 { orig.0.clone() } else { format!("{}{}", orig.0, n).into() };
-			*n += 1;
-			res
-		}
+		let res = match rename.get(orig) {
+			Some(name) => match *n {
+				0 => name.clone(),
+				_ => format!("{}{}", name, n).into(),
+			},
+			None => match *n {
+				0 => orig.0.clone(),
+				_ => format!("{}{}", orig.0, n).into(),
+			},
+		};
+		*n += 1;
+		res
 	}
 }
