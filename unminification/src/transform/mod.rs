@@ -67,7 +67,9 @@ impl VisitMut for TransformVisitor {
 	}
 
 	fn visit_mut_stmt(&mut self, stmt: &mut Stmt) {
+		self.convert_ternary_statement(stmt);
 		self.restore_if(stmt);
+		self.make_blocks(stmt);
 
 		stmt.visit_mut_children_with(self);
 	}
