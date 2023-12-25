@@ -24,7 +24,7 @@ impl TransformVisitor {
 			// foo && (a, b, c); ➞ if (foo) {a; b; c;};
 			// foo && bar; ➞ if (foo) bar;
 			Stmt::Expr(ExprStmt {
-				expr: box Expr::Bin(BinExpr { op: op!("&&"), left, right, .. }),
+				expr: opt_parens!(box Expr::Bin(BinExpr { op: op!("&&"), left, right, .. })),
 				..
 			}) => {
 				*stmt = Stmt::If(IfStmt {
@@ -46,7 +46,7 @@ impl TransformVisitor {
 			// foo ? a : (c, d);  		➞ if (foo) a; else { c; d; };
 			// foo ? a : c;  					➞ if (foo) a; else c;
 			Stmt::Expr(ExprStmt {
-				expr: box Expr::Cond(CondExpr { test, cons, alt, .. }),
+				expr: opt_parens!(box Expr::Cond(CondExpr { test, cons, alt, .. })),
 				..
 			}) => {
 				*stmt = Stmt::If(IfStmt {
