@@ -1,7 +1,5 @@
 // todo: refactor, consolidate with helpers, etc.
 
-use std::panic;
-
 use crate::{add_to_rename_self, ident_eq, renamer::TransformWebpackVisitor, utils::map_module_name::map_module_name};
 use swc_core::ecma::{
 	ast::*,
@@ -217,41 +215,49 @@ impl VisitMut for TransformWebpackVisitor {
 			// let { foo: bar_foo } = bar;
 			VarDeclarator {
 				name: Pat::Object(ObjectPat { props, .. }),
-				init: Option::Some(box init @ Expr::Ident(..))
-				| Option::Some(
-					box init @ Expr::Member(MemberExpr {
-						obj: box Expr::Ident(..),
+				init: Option::Some(
+					box init @ (Expr::Ident(..)
+					| Expr::This(..)
+					| Expr::Member(MemberExpr {
+						obj: box (Expr::Ident(..) | Expr::This(..)),
 						prop: MemberProp::Ident(..),
 						..
-					}),
+					})),
 				),
 				..
 			} => {
-				let base_name = match init {
-					Expr::Ident(ident) => {
-						if ident_eq!(ident, "window") {
-							format!("")
-						} else {
-							format!("{}", ident.sym)
-						}
-					}
+				let mut base_name = match init {
+					Expr::Ident(ident) => match ident.sym.to_string().as_str() {
+						"window" | "global" | "globalThis" => format!(""),
+						str => format!("{}", str),
+					},
+					Expr::This(..) => format!(""),
 					Expr::Member(MemberExpr {
-						obj: box Expr::Ident(obj_ident),
+						obj: box obj @ (Expr::Ident(..) | Expr::This(..)),
 						prop: MemberProp::Ident(prop_ident),
 						..
 					}) => {
-						if ident_eq!(prop_ident, "default") {
-							// ignore default export in name
-							format!("{}", obj_ident.sym)
-						} else if ident_eq!(obj_ident, "window") {
-							format!("{}", prop_ident.sym)
-						} else {
-							format!("{}_{}", obj_ident.sym, prop_ident.sym)
+						let obj_name = match obj {
+							Expr::Ident(ident) => format!("{}", ident.sym),
+							Expr::This(..) => format!("this"),
+							_ => panic!("match failed"),
+						};
+
+						match (obj_name.as_str(), prop_ident.sym.to_string().as_str()) {
+							(obj, "default") => format!("{}", obj), // ignore default export in name
+							("this", "props") => format!("p"),
+							("window" | "this", prop) => format!("{}", prop),
+
+							(obj, prop) => format!("{}_{}", obj, prop),
 						}
 					}
 
 					_ => panic!("match failed"),
 				};
+
+				if !base_name.is_empty() {
+					base_name += "_";
+				}
 
 				for prop in props {
 					match prop {
@@ -263,7 +269,7 @@ impl VisitMut for TransformWebpackVisitor {
 								..
 							}),
 						}) => {
-							let new_name = &JsWord::from(format!("{}_{}", base_name, prop_key.sym));
+							let new_name = &JsWord::from(format!("{}{}", base_name, prop_key.sym));
 
 							add_to_rename!("let-destructure", bind_ident, new_name);
 						}
@@ -271,7 +277,7 @@ impl VisitMut for TransformWebpackVisitor {
 							arg: box Pat::Ident(BindingIdent { id: rest_bind_ident, .. }),
 							..
 						}) => {
-							let new_name = &JsWord::from(format!("{}__rest", base_name));
+							let new_name = &JsWord::from(format!("{}_rest", base_name));
 
 							add_to_rename!("let-destructure-rest", rest_bind_ident, new_name);
 						}
