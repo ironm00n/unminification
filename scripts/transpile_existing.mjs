@@ -25,7 +25,7 @@ try {
 console.log(`${c.BRIGHT_MAGENTA}Transpiling and formatting all files...${c.RESET}`);
 
 if (ALL) {
-  await transpile("./src");
+  await transpile("./src/");
 } else {
   await transpile("./src/current", "./src/other");
 }
