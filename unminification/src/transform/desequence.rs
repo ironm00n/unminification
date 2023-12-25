@@ -155,17 +155,17 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 	}
 }
 
-macro_rules! reapply_stmt {
-	($self:ident, $stmt:expr) => {{
-		let mut new_stmt = $stmt;
-		$self.visit_mut_stmt(&mut new_stmt);
-		new_stmt
-	}};
-	($self:ident, $stmt:expr, opt) => {{
-		let mut new_stmt = $stmt;
-		$self.visit_mut_stmt(&mut new_stmt);
-		Some(new_stmt)
-	}};
+macro_rules! block_stmt {
+	($stmt:ident) => {
+		Box::new(block_stmt!($stmt, nobox))
+	};
+
+	($stmt:ident, nobox) => {
+		Stmt::Block(BlockStmt {
+			stmts: vec![$stmt.clone()],
+			span: DUMMY_SP,
+		})
+	};
 }
 
 impl TransformVisitor {
@@ -179,98 +179,6 @@ impl TransformVisitor {
 					desequence_stmt(&mut stmt, &mut stmts_updated);
 				}
 
-				Stmt::If(IfStmt {
-					test,
-					cons: mut cons_inner_stmt @ box (stmt_match!()),
-					alt: Some(mut alt_inner_stmt @ box (stmt_match!())),
-					..
-				}) => {
-					let mut if_stmts = Vec::new();
-					let mut else_stmts = Vec::new();
-
-					desequence_stmt(&mut cons_inner_stmt, &mut if_stmts);
-					desequence_stmt(&mut alt_inner_stmt, &mut else_stmts);
-
-					stmts_updated.push(Stmt::If(IfStmt {
-						test,
-						cons: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP }))),
-						alt: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP })), opt),
-						span: DUMMY_SP,
-					}))
-				}
-
-				Stmt::If(IfStmt {
-					test,
-					cons: mut inner_stmt @ box (stmt_match!()),
-					alt,
-					..
-				}) => {
-					let mut if_stmts = Vec::new();
-
-					desequence_stmt(&mut inner_stmt, &mut if_stmts);
-
-					stmts_updated.push(Stmt::If(IfStmt {
-						test,
-						cons: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP }))),
-						alt,
-						span: DUMMY_SP,
-					}))
-				}
-
-				Stmt::If(IfStmt {
-					test,
-					cons,
-					alt: Some(mut inner_stmt @ box (stmt_match!())),
-					..
-				}) => {
-					let mut else_stmts = Vec::new();
-
-					desequence_stmt(&mut inner_stmt, &mut else_stmts);
-
-					stmts_updated.push(Stmt::If(IfStmt {
-						test,
-						cons,
-						alt: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP })), opt),
-						span: DUMMY_SP,
-					}))
-				}
-
-				Stmt::For(ForStmt {
-					test,
-					body: mut inner_stmt @ box (stmt_match!()),
-					init,
-					update,
-					..
-				}) => {
-					let mut for_stmts = Vec::new();
-
-					desequence_stmt(&mut inner_stmt, &mut for_stmts);
-
-					stmts_updated.push(Stmt::For(ForStmt {
-						test,
-						body: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: for_stmts }))),
-						init,
-						update,
-						span: DUMMY_SP,
-					}))
-				}
-
-				Stmt::While(WhileStmt {
-					test,
-					body: mut inner_stmt @ box (stmt_match!()),
-					..
-				}) => {
-					let mut while_stmts = Vec::new();
-
-					desequence_stmt(&mut inner_stmt, &mut while_stmts);
-
-					stmts_updated.push(Stmt::While(WhileStmt {
-						test,
-						body: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: while_stmts }))),
-						span: DUMMY_SP,
-					}))
-				}
-
 				_ => stmts_updated.push(stmt),
 			}
 		}
@@ -280,5 +188,81 @@ impl TransformVisitor {
 		}
 
 		*stmts = stmts_updated;
+	}
+
+	pub fn make_blocks(&mut self, stmt: &mut Stmt) {
+		match stmt {
+			Stmt::If(IfStmt {
+				test,
+				cons: box cons_inner_stmt @ stmt_match!(),
+				alt: Some(box alt_inner_stmt @ stmt_match!()),
+				..
+			}) => {
+				*stmt = Stmt::If(IfStmt {
+					test: test.clone(),
+					cons: block_stmt!(cons_inner_stmt),
+					alt: Some(block_stmt!(alt_inner_stmt)),
+					span: DUMMY_SP,
+				})
+			}
+
+			Stmt::If(IfStmt {
+				test,
+				cons: box inner_stmt @ stmt_match!(),
+				alt,
+				..
+			}) => {
+				*stmt = Stmt::If(IfStmt {
+					test: test.clone(),
+					cons: block_stmt!(inner_stmt),
+					alt: alt.clone(),
+					span: DUMMY_SP,
+				})
+			}
+
+			Stmt::If(IfStmt {
+				test,
+				cons,
+				alt: Some(box inner_stmt @ stmt_match!()),
+				..
+			}) => {
+				*stmt = Stmt::If(IfStmt {
+					test: test.clone(),
+					cons: cons.clone(),
+					alt: Some(block_stmt!(inner_stmt)),
+					span: DUMMY_SP,
+				})
+			}
+
+			Stmt::For(ForStmt {
+				test,
+				body: box inner_stmt @ stmt_match!(),
+				init,
+				update,
+				..
+			}) => {
+				*stmt = Stmt::For(ForStmt {
+					test: test.clone(),
+					body: block_stmt!(inner_stmt),
+					init: init.clone(),
+					update: update.clone(),
+					span: DUMMY_SP,
+				})
+			}
+
+			Stmt::While(WhileStmt {
+				test,
+				body: box inner_stmt @ stmt_match!(),
+				..
+			}) => {
+				*stmt = Stmt::While(WhileStmt {
+					test: test.clone(),
+					body: block_stmt!(inner_stmt),
+					span: DUMMY_SP,
+				})
+			}
+
+			_ => {}
+		}
 	}
 }

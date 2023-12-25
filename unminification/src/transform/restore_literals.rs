@@ -38,7 +38,7 @@ impl TransformVisitor {
 		}
 	}
 
-	/// - `1/0` ➞ `Infinity`
+	/// -  `1/0` ➞ `Infinity`
 	/// - `-1/0` ➞ `-Infinity`
 	pub fn restore_infinity(&mut self, expr: &mut Expr) {
 		match expr {
