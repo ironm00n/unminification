@@ -1,8 +1,11 @@
-use swc_core::{common::DUMMY_SP, ecma::ast::*};
+use swc_core::{
+	common::DUMMY_SP,
+	ecma::{ast::*, visit::VisitMut},
+};
 
 use crate::{opt_paren, opt_parens, TransformVisitor};
 
-macro_rules! handle_seq_expr {
+macro_rules! desequence_many {
 	($exprs:expr, $stmts:ident, $wrap:expr) => {
 		for (i, expr) in $exprs.iter().enumerate() {
 			if i < $exprs.len() - 1 {
@@ -57,7 +60,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}),
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| expr_stmt!(Expr::Assign(AssignExpr {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| expr_stmt!(Expr::Assign(AssignExpr {
 				op: op.clone(),
 				left: left.clone(),
 				right: expr.clone(),
@@ -72,7 +75,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			body,
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::ForIn(ForInStmt {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForIn(ForInStmt {
 				left: left.clone(),
 				right: expr.clone(),
 				body: body.clone(),
@@ -88,7 +91,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			is_await,
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::ForOf(ForOfStmt {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForOf(ForOfStmt {
 				left: left.clone(),
 				right: expr.clone(),
 				body: body.clone(),
@@ -103,7 +106,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Return(ReturnStmt {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::Return(ReturnStmt {
 				arg: Some(expr.clone()),
 				span: DUMMY_SP,
 			}));
@@ -117,7 +120,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			alt,
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::If(IfStmt {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::If(IfStmt {
 				test: expr.clone(),
 				cons: cons.clone(),
 				alt: alt.clone(),
@@ -132,7 +135,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			cases,
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Switch(SwitchStmt {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::Switch(SwitchStmt {
 				discriminant: expr.clone(),
 				cases: cases.clone(),
 				span: DUMMY_SP,
@@ -145,11 +148,24 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			arg: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
 			..
 		}) => {
-			handle_seq_expr!(exprs, stmts, |expr: Box<Expr>| Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }));
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }));
 		}
 
 		_ => stmts.push(stmt.clone()),
 	}
+}
+
+macro_rules! reapply_stmt {
+	($self:ident, $stmt:expr) => {{
+		let mut new_stmt = $stmt;
+		$self.visit_mut_stmt(&mut new_stmt);
+		new_stmt
+	}};
+	($self:ident, $stmt:expr, opt) => {{
+		let mut new_stmt = $stmt;
+		$self.visit_mut_stmt(&mut new_stmt);
+		Some(new_stmt)
+	}};
 }
 
 impl TransformVisitor {
@@ -177,8 +193,8 @@ impl TransformVisitor {
 
 					stmts_updated.push(Stmt::If(IfStmt {
 						test,
-						cons: Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP })),
-						alt: Some(Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP }))),
+						cons: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP }))),
+						alt: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP })), opt),
 						span: DUMMY_SP,
 					}))
 				}
@@ -195,7 +211,7 @@ impl TransformVisitor {
 
 					stmts_updated.push(Stmt::If(IfStmt {
 						test,
-						cons: Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP })),
+						cons: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: if_stmts, span: DUMMY_SP }))),
 						alt,
 						span: DUMMY_SP,
 					}))
@@ -214,7 +230,7 @@ impl TransformVisitor {
 					stmts_updated.push(Stmt::If(IfStmt {
 						test,
 						cons,
-						alt: Some(Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP }))),
+						alt: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { stmts: else_stmts, span: DUMMY_SP })), opt),
 						span: DUMMY_SP,
 					}))
 				}
@@ -232,7 +248,7 @@ impl TransformVisitor {
 
 					stmts_updated.push(Stmt::For(ForStmt {
 						test,
-						body: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: for_stmts })),
+						body: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: for_stmts }))),
 						init,
 						update,
 						span: DUMMY_SP,
@@ -250,7 +266,7 @@ impl TransformVisitor {
 
 					stmts_updated.push(Stmt::While(WhileStmt {
 						test,
-						body: Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: while_stmts })),
+						body: reapply_stmt!(self, Box::new(Stmt::Block(BlockStmt { span: DUMMY_SP, stmts: while_stmts }))),
 						span: DUMMY_SP,
 					}))
 				}
