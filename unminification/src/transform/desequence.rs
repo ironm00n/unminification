@@ -275,6 +275,10 @@ impl TransformVisitor {
 			}
 		}
 
+		for mut stmt in stmts_updated.iter_mut() {
+			self.visit_mut_stmt(&mut stmt);
+		}
+
 		*stmts = stmts_updated;
 	}
 }
