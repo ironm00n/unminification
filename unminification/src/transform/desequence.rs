@@ -28,13 +28,33 @@ macro_rules! expr_stmt {
 
 macro_rules! stmt_match {
 	() => {
-		Stmt::Expr(ExprStmt { expr: box Expr::Seq(..), .. })
-		| Stmt::Expr(ExprStmt { expr: box Expr::Assign(AssignExpr { right: opt_parens!(box Expr::Seq(..)), .. }), .. })
-		| Stmt::ForIn(ForInStmt { right: opt_parens!(box Expr::Seq(..)), .. })
-		| Stmt::Return(ReturnStmt { arg: Some(opt_parens!(box Expr::Seq(..))), .. })
-		| Stmt::If(IfStmt { test: opt_parens!(box Expr::Seq(..)), .. })
-		| Stmt::Switch(SwitchStmt { discriminant: opt_parens!(box Expr::Seq(..)), .. })
-		| Stmt::Throw(ThrowStmt { arg: opt_parens!(box Expr::Seq(..)), .. })
+		Stmt::Expr(ExprStmt {
+			expr: opt_parens!(box Expr::Seq(..)),
+			..
+		}) | Stmt::Expr(ExprStmt {
+			expr: opt_parens!(
+				box Expr::Assign(AssignExpr {
+					right: opt_parens!(box Expr::Seq(..)),
+					..
+				})
+			),
+			..
+		}) | Stmt::ForIn(ForInStmt {
+			right: opt_parens!(box Expr::Seq(..)),
+			..
+		}) | Stmt::Return(ReturnStmt {
+			arg: Some(opt_parens!(box Expr::Seq(..))),
+			..
+		}) | Stmt::If(IfStmt {
+			test: opt_parens!(box Expr::Seq(..)),
+			..
+		}) | Stmt::Switch(SwitchStmt {
+			discriminant: opt_parens!(box Expr::Seq(..)),
+			..
+		}) | Stmt::Throw(ThrowStmt {
+			arg: opt_parens!(box Expr::Seq(..)),
+			..
+		})
 	};
 }
 
@@ -52,12 +72,14 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 
 		// assignment statement with sequence expressions
 		Stmt::Expr(ExprStmt {
-			expr: box Expr::Assign(AssignExpr {
-				op,
-				left,
-				right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
-				..
-			}),
+			expr: opt_parens!(
+				box Expr::Assign(AssignExpr {
+					op,
+					left,
+					right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+					..
+				})
+			),
 			..
 		}) => {
 			desequence_many!(exprs, stmts, |expr: Box<Expr>| expr_stmt!(Expr::Assign(AssignExpr {

@@ -6,6 +6,8 @@ use swc_core::{
 	},
 };
 
+use crate::opt_parens;
+
 pub(crate) mod compatibility;
 pub(crate) mod desequence;
 pub(crate) mod logic;
@@ -46,7 +48,7 @@ impl VisitMut for TransformVisitor {
 		for module_item in module_items.drain(..) {
 			match module_item {
 				ModuleItem::Stmt(Stmt::Expr(ExprStmt {
-					expr: box Expr::Seq(SeqExpr { exprs: seq_exprs, .. }),
+					expr: opt_parens!(box Expr::Seq(SeqExpr { exprs: seq_exprs, .. })),
 					..
 				})) => {
 					for expr in seq_exprs {
