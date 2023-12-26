@@ -4,8 +4,9 @@
     "editor.codeActionsOnSave": {
       "source.fixAll": "never",
       "source.organizeImports": "never"
-    }
+    },
+    "editor.fontLigatures": true
   },
   "git.autoRepositoryDetection": "subFolders",
-	"git.openRepositoryInParentFolders": "never",
+  "git.openRepositoryInParentFolders": "never"
 }

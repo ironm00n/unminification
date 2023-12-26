@@ -3,7 +3,8 @@ import { colors as c } from "./util/colors.mjs";
 import { cmd, output_measure } from "./util/command_line_utils.mjs";
 import { transpile } from "./util/update_utils.mjs";
 
-const ALL = process.argv.includes("--all");
+const ALL = process.argv.includes("--all"),
+  CURRENT = process.argv.includes("--current");
 
 performance.mark("transpile_existing");
 
@@ -12,6 +13,8 @@ console.log(`${c.BRIGHT_MAGENTA}Removing old dist folder...${c.RESET}`);
 try {
   if (ALL) {
     await cmd(`${c.BRIGHT_RED}remove dist${c.RESET}`, "yarn", ["rimraf", "dist"]);
+  } else if (CURRENT) {
+    await cmd(`[${c.BRIGHT_RED}remove dist/current${c.RESET}]`, "yarn", ["rimraf", "dist/current"]);
   } else {
     await Promise.allSettled([
       cmd(`[${c.BRIGHT_RED}remove dist/current${c.RESET}]`, "yarn", ["rimraf", "dist/current"]),
@@ -26,6 +29,8 @@ console.log(`${c.BRIGHT_MAGENTA}Transpiling and formatting all files...${c.RESET
 
 if (ALL) {
   await transpile("./src/");
+} else if (CURRENT) {
+  await transpile("./src/current");
 } else {
   await transpile("./src/current", "./src/other");
 }

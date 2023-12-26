@@ -1,21 +1,3 @@
-// [ '18494', 230 ],
-// [ '272030', 213 ],
-// [ '476765', 209 ],
-// [ '812204', 203 ],
-// [ '702976', 202 ],
-// [ '449008', 200 ],
-// [ '716241', 196 ],
-// [ '845579', 193 ],
-// [ '659500', 181 ],
-// [ '315102', 179 ],
-// [ '701909', 177 ],
-// [ '854508', 177 ],
-// [ '27618', 176 ],
-// [ '42887', 165 ],
-// [ '151426', 160 ],
-// [ '158998', 160 ],
-// [ '923959', 156 ],
-// [ '819855', 152 ],
 // [ '605644', 143 ],
 // [ '724210', 138 ],
 // [ '945330', 134 ],
@@ -66,50 +48,64 @@
 pub fn map_module_name(mod_num: &str) -> Option<&str> {
 	match mod_num {
 		// ordered by usage as of 12/5/23
-		"884691" => Some("React"),               // 6400
-		"37983" => Some("jsx_runtime"),          // 5504
-		"49111" => Some("Constants"),            // 3290
-		"222007" => None,                        // 3256
-		"782340" => Some("LanguageThingy1"),     // 2984
-		"77078" => Some("Components"),           // 2939
-		"446674" => Some("$StoreAndDispatch"),   // 2384
-		"414456" => Some("classnames"),          // 1590
-		"913144" => Some("DispatcherInstance"),  // 1483
-		"75196" => None,                         // 1368 -> accessability something? or hide? "aria-hidden"
-		"424973" => None,                        // 1109 -> side effect only
-		"70102" => None,                         // 899 -> side effect only
-		"697218" => Some("UserStore"),           // 880
-		"669491" => Some("Theming"),             // 814
-		"599110" => Some("Analytics"),           // 743
-		"469563" => Some("Icons"),               // 658
-		"42203" => Some("ChannelStore"),         // 650
-		"917351" => Some("lodash"),              // 638
-		"305961" => Some("GuildStore"),          // 627
-		"872717" => Some("Rest"),                // 484 - needs better name
-		"957255" => Some("PermissionStore"),     // 433
-		"627445" => Some("InvariantError"),      // 408
-		"271938" => Some("AuthenticationStore"), // 382
-		"781738" => None,                        // 382 -> side effect only
-		"862205" => Some("Experiments"),         // 371
-		"65597" => Some("States"),               // 365
-		"646718" => Some("PremiumConstants"),    // 338
-		"866227" => Some("moment"),              // 331
-		"145131" => Some("Styling"),             // 300
-		"773336" => Some("Platform"),            // 289
-		"808653" => None,                        // 278, something to do with reduce
-		"685665" => None,                        // 265, idek
-		"719923" => Some("PremiumUtils"),        // 259
-		"206230" => Some("AccessibilityStore"),  // 248
-		"26989" => Some("GuildMemberStore"),     // 239
-		"393414" => Some("RoutingUtils"),        // 233
+		"884691" => Some("React"),                 // 6400
+		"37983" => Some("jsx_runtime"),            // 5504
+		"49111" => Some("Constants"),              // 3290
+		"222007" => None,                          // 3256 [side effect only]
+		"782340" => Some("LanguageThingy1"),       // 2984
+		"77078" => Some("Components"),             // 2939
+		"446674" => Some("$StoreAndDispatch"),     // 2384
+		"414456" => Some("classnames"),            // 1590
+		"913144" => Some("DispatcherInstance"),    // 1483
+		"75196" => Some("EnsureAccessibility"),    // 1368 - needs better name
+		"424973" => None,                          // 1109 [side effect only]
+		"70102" => None,                           // 899 [side effect only]
+		"697218" => Some("UserStore"),             // 880
+		"669491" => Some("Theming"),               // 814
+		"599110" => Some("Analytics"),             // 743
+		"469563" => Some("Icons"),                 // 658
+		"42203" => Some("ChannelStore"),           // 650
+		"917351" => Some("lodash"),                // 638
+		"305961" => Some("GuildStore"),            // 627
+		"872717" => Some("Rest"),                  // 484 - needs better name
+		"957255" => Some("PermissionStore"),       // 433
+		"627445" => Some("InvariantError"),        // 408
+		"271938" => Some("AuthenticationStore"),   // 382
+		"781738" => None,                          // 382 [side effect only]
+		"862205" => Some("Experiments"),           // 371
+		"65597" => Some("States"),                 // 365
+		"646718" => Some("PremiumConstants"),      // 338
+		"866227" => Some("moment"),                // 331
+		"145131" => Some("Styling"),               // 300
+		"773336" => Some("Platform"),              // 289
+		"808653" => None,                          // 278, something to do with reduce
+		"685665" => None,                          // 265, idek
+		"719923" => Some("PremiumUtils"),          // 259
+		"206230" => Some("AccessibilityStore"),    // 248
+		"26989" => Some("GuildMemberStore"),       // 239
+		"393414" => Some("RoutingUtils"),          // 233
+		"18494" => Some("SelectedChannelStore"),   // 230
+		"272030" => Some("SpellCheckContextMenu"), // 213
+		"476765" => Some("UID"),                   // 209
+		"812204" => Some("ElementNames"),          // 203
+		"702976" => None,                          // 202 [side effect only]
+		"449008" => Some("AssertUtils"),           // 200
+		"716241" => Some("AnalyticsMetadata"),     // 196
+		"845579" => Some("Settings"),              // 193
+		"659500" => Some("ComponentDispatch"),     // 181
+		"315102" => Some("MediaUtils"),            // 179
+		"701909" => Some("Support"),               // 177
+		"854508" => None,                          // 177 [side effect only]
+		"27618" => Some("RelationshipStore"),      // 176
+		"42887" => Some("MediaEngineStore"),       // 165
+		"151426" => Some("SettingsOther"),         // 160 - needs better name~
+		"158998" => Some("UserUtil"),              // 160 - needs better name
+		"923959" => Some("GuildChannelStore"),     // 156
+		"819855" => Some("Accessibility"),         // 152
 
 		"893346" => Some("Dispatcher"),
 
-		"716241" => Some("AnalyticsMetadata"),
-
 		"463483" => Some("Assert"), // custom
-
-		"839309" => Some("bignum"),
 
 		"811022" => Some("Logger"),
 
@@ -125,6 +121,17 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"733724" => Some("$colors"),
 
 		"605250" => Some("$Logger"),
+
+		// misc deps
+		"839309" => Some("bignum"),
+		"817736" => Some("ReactDOM"),
+
+		// misc other
+		"50885" => Some("GameOverlay"),
+		"419243" => Some("ObjectStorage"),
+		"95410" => Some("ObjectStorageImpl"),
+		"749866" => Some("SpellCheck"),
+		"244201" => Some("MainApp"),
 
 		// from $Logger
 		"629538" => Some("GuildEmojis"),
@@ -392,13 +399,11 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"855867" => Some("HookErrorStore"),
 		"560733" => Some("InstanceIdStore"),
 		"686470" => Some("LibraryApplicationStore"),
-		"42887" => Some("MediaEngineStore"),
 		"985365" => Some("NetworkStore"),
 		"945956" => Some("RTCConnectionStore"),
 		"661919" => Some("RTCDebugStore"),
 		"590401" => Some("RTCRegionStore"),
 		"568307" => Some("RunningGameStore"),
-		"18494" => Some("SelectedChannelStore"),
 		"162771" => Some("SelectedGuildStore"),
 		"235660" => Some("SessionsStore"),
 		"123647" => Some("VideoQualityModeStore"),
@@ -446,10 +451,8 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"313915" => Some("DeveloperOptionsStore"),
 		"760190" => Some("LegacyExperimentStore"),
 		"341542" => Some("GuildAvailabilityStore"),
-		"923959" => Some("GuildChannelStore"),
 		"926787" => Some("GuildDiscoveryStore"),
 		"525065" => Some("GuildMemberCountStore"),
-		"27618" => Some("RelationshipStore"),
 		"677099" => Some("SortedGuildStore"),
 		"102985" => Some("StreamerModeStore"),
 		"282109" => Some("UserGuildSettingsStore"),
