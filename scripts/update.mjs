@@ -1,7 +1,15 @@
 // @ts-check
 import { colors as c } from "./util/colors.mjs";
 import { cmd, output_measure } from "./util/command_line_utils.mjs";
-import { download, downloadInline, folder, getDiscord, getUrls, transpile } from "./util/update_utils.mjs";
+import {
+  biomeFormatAll,
+  download,
+  downloadInline,
+  folder,
+  getDiscord,
+  getUrls,
+  transpile,
+} from "./util/update_utils.mjs";
 
 performance.mark("update_normal");
 
@@ -31,5 +39,6 @@ output_measure("download:", "removed_old", "downloaded");
 console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting new files...${c.RESET}`);
 
 await transpile("src/current", `src/${folder}`);
+await biomeFormatAll("src/current", `src/${folder}`); // hack: formatting is different second time onwards?
 
 output_measure("total:", "update_normal");

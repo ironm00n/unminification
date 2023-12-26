@@ -6,7 +6,7 @@ import { mkdir, readFile, writeFile } from "fs/promises";
 import PQueue from "p-queue";
 import { colors as c } from "./util/colors.mjs";
 import { cmd, getNestedFiles, output_measure } from "./util/command_line_utils.mjs";
-import { CONCURRENCY, transpile } from "./util/update_utils.mjs";
+import { CONCURRENCY, biomeFormatAll, transpile } from "./util/update_utils.mjs";
 
 performance.mark("update_other");
 
@@ -104,8 +104,10 @@ console.log(`${c.BRIGHT_MAGENTA} Transpiling and formatting all files...${c.RESE
 
 if (ALL) {
   await transpile("src/other", "src/all");
+  await biomeFormatAll("src/other", "src/all"); // hack: formatting is different second time onwards?
 } else {
   await transpile("src/other");
+  await biomeFormatAll("src/other"); // hack: formatting is different second time onwards?
 }
 
 output_measure("total:", "update_other");
