@@ -42,6 +42,9 @@ macro_rules! stmt_match {
 		}) | Stmt::ForIn(ForInStmt {
 			right: opt_parens!(box Expr::Seq(..)),
 			..
+		}) | Stmt::ForOf(ForOfStmt {
+			right: opt_parens!(box Expr::Seq(..)),
+			..
 		}) | Stmt::Return(ReturnStmt {
 			arg: Some(opt_parens!(box Expr::Seq(..))),
 			..
@@ -269,6 +272,36 @@ impl TransformVisitor {
 					init: init.clone(),
 					update: update.clone(),
 					span: DUMMY_SP,
+				})
+			}
+
+			Stmt::ForIn(ForInStmt {
+				left,
+				right,
+				body: box inner_stmt @ stmt_match!(),
+				..
+			}) => {
+				*stmt = Stmt::ForIn(ForInStmt{
+					left: left.clone(),
+					right: right.clone(),
+					body: block_stmt!(inner_stmt),
+					span: DUMMY_SP
+				})
+			}
+
+			Stmt::ForOf(ForOfStmt {
+				left,
+				right,
+				body: box inner_stmt @ stmt_match!(),
+				is_await,
+				..
+			}) => {
+				*stmt = Stmt::ForOf(ForOfStmt{
+					left: left.clone(),
+					right: right.clone(),
+					body: block_stmt!(inner_stmt),
+					is_await: *is_await,
+					span: DUMMY_SP
 				})
 			}
 
