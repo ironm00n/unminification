@@ -24,8 +24,11 @@ impl VisitMut for TransformVisitor {
 		self.restore_booleans(expr);
 		self.restore_undefined(expr);
 		self.restore_infinity(expr);
+		self.restore_nan(expr);
 
 		expr.visit_mut_children_with(self);
+
+		self.restore_bin_constants(expr);
 	}
 
 	fn visit_mut_prop(&mut self, prop: &mut Prop) {

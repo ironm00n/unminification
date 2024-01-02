@@ -1,4 +1,7 @@
-use swc_core::{common::DUMMY_SP, ecma::ast::*};
+use swc_core::{
+	common::DUMMY_SP,
+	ecma::{ast::*, atoms::js_word},
+};
 
 use crate::{opt_parens, TransformVisitor};
 
@@ -19,10 +22,10 @@ macro_rules! block_if_needed {
 }
 
 impl TransformVisitor {
+	/// foo && (a, b, c); ➞ if (foo) {a; b; c;};
+	/// foo && bar; ➞ if (foo) bar;
 	pub fn restore_if(&mut self, stmt: &mut Stmt) {
 		match stmt {
-			// foo && (a, b, c); ➞ if (foo) {a; b; c;};
-			// foo && bar; ➞ if (foo) bar;
 			Stmt::Expr(ExprStmt {
 				expr: opt_parens!(box Expr::Bin(BinExpr { op: op!("&&"), left, right, .. })),
 				..
@@ -39,12 +42,12 @@ impl TransformVisitor {
 		}
 	}
 
+	/// foo ? (a, b) : (c, d); ➞ if (foo) { a; b; }; else { c; d; };
+	/// foo ? (a, b) : c;  		➞ if (foo) { a; b; }; else c;
+	/// foo ? a : (c, d);  		➞ if (foo) a; else { c; d; };
+	/// foo ? a : c;  					➞ if (foo) a; else c;
 	pub fn convert_ternary_statement(&mut self, stmt: &mut Stmt) {
 		match stmt {
-			// foo ? (a, b) : (c, d); ➞ if (foo) { a; b; }; else { c; d; };
-			// foo ? (a, b) : c;  		➞ if (foo) { a; b; }; else c;
-			// foo ? a : (c, d);  		➞ if (foo) a; else { c; d; };
-			// foo ? a : c;  					➞ if (foo) a; else c;
 			Stmt::Expr(ExprStmt {
 				expr: opt_parens!(box Expr::Cond(CondExpr { test, cons, alt, .. })),
 				..
@@ -53,6 +56,30 @@ impl TransformVisitor {
 					test: test.clone(),
 					cons: block_if_needed!(cons),
 					alt: Some(block_if_needed!(alt)),
+					span: DUMMY_SP,
+				})
+			}
+			_ => {}
+		}
+	}
+
+	/// swc switched the order of binary
+	pub fn restore_bin_constants(&mut self, expr: &mut Expr) {
+		match expr {
+			Expr::Bin(BinExpr {
+				left: left @ box (Expr::Lit(..)
+				| Expr::Ident(Ident {
+					sym: js_word!("undefined") | js_word!("Infinity") | js_word!("NaN"),
+					..
+				})),
+				op: op @ (op!("==") | op!("===") | op!("!=") | op!("!==")),
+				right,
+				..
+			}) => {
+				*expr = Expr::Bin(BinExpr {
+					left: right.clone(),
+					op: *op,
+					right: left.clone(),
 					span: DUMMY_SP,
 				})
 			}
