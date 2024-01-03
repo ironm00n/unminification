@@ -21,6 +21,63 @@ macro_rules! block_if_needed {
 	};
 }
 
+/// Negates the expression
+pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
+	match expr {
+		box Expr::Unary(UnaryExpr { op: op!("!"), arg, .. }) => match arg {
+			// remove redundant parenthesis
+			opt_parens!(box Expr::Paren(ParenExpr { expr, .. })) => expr.clone(),
+			_ => arg.clone(),
+		},
+
+		box Expr::Bin(BinExpr {
+			op: op @ (op!("==") | op!("!=") | op!("===") | op!("!==") | op!(">") | op!(">=") | op!("<") | op!("<=")),
+			left,
+			right,
+			..
+		}) => Box::new(Expr::Bin(BinExpr {
+			op: match op {
+				op!("==") => op!("!="),
+				op!("!=") => op!("=="),
+				op!("===") => op!("!=="),
+				op!("!==") => op!("==="),
+
+				op!(">") => op!("<="),
+				op!(">=") => op!("<"),
+				op!("<") => op!(">="),
+				op!("<=") => op!(">"),
+
+				_ => panic!("Invalid state"),
+			},
+			left: left.clone(),
+			right: right.clone(),
+			span: DUMMY_SP,
+		})),
+
+		box Expr::Bin(BinExpr {
+			op: op @ (op!("&&") | op!("||")),
+			left,
+			right,
+			..
+		}) => Box::new(Expr::Bin(BinExpr {
+			op: match op {
+				op!("&&") => op!("||"),
+				op!("||") => op!("&&"),
+				_ => panic!("Invalid state"),
+			},
+			left: negate(&left),
+			right: negate(&right),
+			span: DUMMY_SP,
+		})),
+
+		_ => Box::new(Expr::Unary(UnaryExpr {
+			op: op!("!"),
+			arg: expr.clone(),
+			span: DUMMY_SP,
+		})),
+	}
+}
+
 impl TransformVisitor {
 	/// - foo && (a, b, c); ➞ if (foo) {a; b; c;};
 	/// - foo && bar; 			➞ if (foo) bar;
@@ -45,12 +102,7 @@ impl TransformVisitor {
 				..
 			}) => {
 				*stmt = Stmt::If(IfStmt {
-					// todo: maybe apply De Morgan's laws?
-					test: Box::new(Expr::Unary(UnaryExpr {
-						op: op!("!"),
-						arg: left.clone(),
-						span: DUMMY_SP,
-					})),
+					test: negate(left),
 					cons: block_if_needed!(right),
 					alt: None,
 					span: DUMMY_SP,
