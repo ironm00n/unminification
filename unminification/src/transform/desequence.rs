@@ -346,7 +346,7 @@ impl TransformVisitor {
 					is_generator: *is_generator,
 					type_params: type_params.clone(),
 					return_type: return_type.clone(),
-					span: DUMMY_SP
+					span: DUMMY_SP,
 				})
 			}
 			_ => {}

@@ -22,8 +22,10 @@ macro_rules! block_if_needed {
 }
 
 impl TransformVisitor {
-	/// foo && (a, b, c); ➞ if (foo) {a; b; c;};
-	/// foo && bar; ➞ if (foo) bar;
+	/// - foo && (a, b, c); ➞ if (foo) {a; b; c;};
+	/// - foo && bar; 			➞ if (foo) bar;
+	/// - foo || (a, b, c); ➞ if (!foo) {a; b; c;};
+	/// - foo || bar; 			➞ if (!foo) bar;
 	pub fn restore_if(&mut self, stmt: &mut Stmt) {
 		match stmt {
 			Stmt::Expr(ExprStmt {
@@ -38,14 +40,31 @@ impl TransformVisitor {
 				})
 			}
 
+			Stmt::Expr(ExprStmt {
+				expr: opt_parens!(box Expr::Bin(BinExpr { op: op!("||"), left, right, .. })),
+				..
+			}) => {
+				*stmt = Stmt::If(IfStmt {
+					// todo: maybe apply De Morgan's laws?
+					test: Box::new(Expr::Unary(UnaryExpr {
+						op: op!("!"),
+						arg: left.clone(),
+						span: DUMMY_SP,
+					})),
+					cons: block_if_needed!(right),
+					alt: None,
+					span: DUMMY_SP,
+				})
+			}
+
 			_ => {}
 		}
 	}
 
-	/// foo ? (a, b) : (c, d); ➞ if (foo) { a; b; }; else { c; d; };
-	/// foo ? (a, b) : c;  		➞ if (foo) { a; b; }; else c;
-	/// foo ? a : (c, d);  		➞ if (foo) a; else { c; d; };
-	/// foo ? a : c;  					➞ if (foo) a; else c;
+	/// - foo ? (a, b) : (c, d);	➞ if (foo) { a; b; }; else { c; d; };
+	/// - foo ? (a, b) : c;				➞ if (foo) { a; b; }; else c;
+	/// - foo ? a : (c, d);				➞ if (foo) a; else { c; d; };
+	/// - foo ? a : c;  					➞ if (foo) a; else c;
 	pub fn convert_ternary_statement(&mut self, stmt: &mut Stmt) {
 		match stmt {
 			Stmt::Expr(ExprStmt {
