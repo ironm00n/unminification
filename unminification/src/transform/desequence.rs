@@ -281,11 +281,11 @@ impl TransformVisitor {
 				body: box inner_stmt @ stmt_match!(),
 				..
 			}) => {
-				*stmt = Stmt::ForIn(ForInStmt{
+				*stmt = Stmt::ForIn(ForInStmt {
 					left: left.clone(),
 					right: right.clone(),
 					body: block_stmt!(inner_stmt),
-					span: DUMMY_SP
+					span: DUMMY_SP,
 				})
 			}
 
@@ -296,12 +296,12 @@ impl TransformVisitor {
 				is_await,
 				..
 			}) => {
-				*stmt = Stmt::ForOf(ForOfStmt{
+				*stmt = Stmt::ForOf(ForOfStmt {
 					left: left.clone(),
 					right: right.clone(),
 					body: block_stmt!(inner_stmt),
 					is_await: *is_await,
-					span: DUMMY_SP
+					span: DUMMY_SP,
 				})
 			}
 
@@ -317,6 +317,38 @@ impl TransformVisitor {
 				})
 			}
 
+			_ => {}
+		}
+	}
+
+	pub fn make_fn_block(&mut self, expr: &mut Expr) {
+		match expr {
+			Expr::Arrow(ArrowExpr {
+				params,
+				body: box BlockStmtOrExpr::Expr(opt_parens!(box Expr::Seq(SeqExpr { exprs, .. }))),
+				is_async,
+				is_generator,
+				type_params,
+				return_type,
+				..
+			}) => {
+				let mut new_stmts = Vec::with_capacity(exprs.len());
+
+				desequence_many!(exprs, new_stmts, |expr: Box<Expr>| Stmt::Return(ReturnStmt {
+					arg: Some(expr.clone()),
+					span: DUMMY_SP,
+				}));
+
+				*expr = Expr::Arrow(ArrowExpr {
+					params: params.clone(),
+					body: Box::new(BlockStmtOrExpr::BlockStmt(BlockStmt { stmts: new_stmts, span: DUMMY_SP })),
+					is_async: *is_async,
+					is_generator: *is_generator,
+					type_params: type_params.clone(),
+					return_type: return_type.clone(),
+					span: DUMMY_SP
+				})
+			}
 			_ => {}
 		}
 	}

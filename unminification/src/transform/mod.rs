@@ -26,6 +26,8 @@ impl VisitMut for TransformVisitor {
 		self.restore_infinity(expr);
 		self.restore_nan(expr);
 
+		self.make_fn_block(expr);
+
 		expr.visit_mut_children_with(self);
 
 		self.restore_bin_constants(expr);
