@@ -1,9 +1,8 @@
+use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 use swc_core::ecma::{
 	ast::*,
 	atoms::{js_word, JsWord},
 };
-
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
 
 const FN_NAME: &str = "_classCallCheck";
 const PARAM_0: &str = "instance";

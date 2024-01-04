@@ -2,8 +2,7 @@ use crate::TransformVisitor;
 use swc_core::{
 	common::{chain, Mark},
 	ecma::{
-		transforms::base::resolver,
-		transforms::testing::test,
+		transforms::{base::resolver, testing::test},
 		visit::{as_folder, Fold},
 	},
 };

@@ -7,11 +7,13 @@
 // - separate using the value of an assignment
 // - make `var a = e.a;` => `var e_a = e.a;`
 // - improve renaming when a variable is just an alias (ex. var Decimal = function () ...; exports.Decimal = Decimal;)
+// - restore template strings
+// - `typeof foo > "u"`, `typeof foo < "u"`
 // - [maybe] convert manual classes to es2015 classes
 // - [maybe] restore enums using TypeScript syntax
 // - [maybe] partially restore jsx/tsx syntax?
 
-use crate::renamer::TransformWebpackVisitor;
+use crate::{renamer::TransformWebpackVisitor, transform::TransformVisitor};
 use swc_core::{
 	ecma::{
 		ast::*,
@@ -19,7 +21,6 @@ use swc_core::{
 	},
 	plugin::{plugin_transform, proxies::TransformPluginProgramMetadata},
 };
-use transform::TransformVisitor;
 
 pub(crate) mod renamer;
 pub(crate) mod test;

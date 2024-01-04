@@ -1,14 +1,10 @@
+use crate::{opt_paren, TransformVisitor, TransformWebpackVisitor};
 use std::sync::Mutex;
-
 use swc_core::{
 	common::collections::AHashMap,
 	ecma::{ast::*, visit::VisitMutWith},
 };
 use swc_ecma_transforms_base::{hygiene::Config, rename::renamer};
-
-use crate::{opt_paren, TransformVisitor};
-
-use crate::TransformWebpackVisitor;
 
 const ARG_0: &str = "module";
 const ARG_1: &str = "exports";

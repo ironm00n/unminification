@@ -1,3 +1,4 @@
+use crate::opt_parens;
 use swc_core::{
 	common::DUMMY_SP,
 	ecma::{
@@ -5,8 +6,6 @@ use swc_core::{
 		visit::{noop_visit_mut_type, VisitMut, VisitMutWith},
 	},
 };
-
-use crate::opt_parens;
 
 pub(crate) mod compatibility;
 pub(crate) mod desequence;

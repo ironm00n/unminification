@@ -1,6 +1,5 @@
-use swc_core::ecma::{ast::*, atoms::js_word};
-
 use crate::{add_to_rename_self, ident_eq, opt_paren, word_eq, TransformWebpackVisitor};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_objectSpread";
 const PARAM_0: &str = "target";

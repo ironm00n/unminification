@@ -2,21 +2,39 @@
 /// Matches an expression that can optionally be wrapped in parentheses.
 macro_rules! opt_paren {
 	($match:pat_param) => {
-		box Expr::Paren(ParenExpr { expr: $match, .. }) | $match
+		box Expr::Paren(ParenExpr {
+			expr: $match,
+			..
+		}) | $match
 	};
 }
 
 #[macro_export]
+/// Matches an expression that can be optionally wrapped in up to 4 nested
+/// parenthesis
 macro_rules! opt_parens {
 	($match:pat_param) => {
 		box Expr::Paren(ParenExpr {
 			expr: box Expr::Paren(ParenExpr {
 				expr: box Expr::Paren(ParenExpr {
-					expr: $match,
+					expr: box Expr::Paren(ParenExpr {
+						expr: $match,
+						..
+					}) | $match,
 					..
 				}) | $match,
 				..
 			}) | $match,
+			..
+		}) | $match
+	};
+}
+
+#[macro_export]
+macro_rules! or_call {
+	($match:pat_param) => {
+		box Expr::Call(CallExpr {
+			callee: Callee::Expr($match),
 			..
 		}) | $match
 	};

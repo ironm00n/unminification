@@ -1,6 +1,5 @@
-use swc_core::ecma::{ast::*, atoms::js_word};
-
 use crate::{add_to_rename_self, ident_eq, is_true, module_test, opt_paren, TransformWebpackVisitor};
+use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_defineProperty";
 const PARAM_0: &str = "obj";

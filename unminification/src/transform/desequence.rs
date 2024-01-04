@@ -1,9 +1,8 @@
+use crate::{opt_paren, opt_parens, TransformVisitor};
 use swc_core::{
 	common::DUMMY_SP,
 	ecma::{ast::*, visit::VisitMut},
 };
-
-use crate::{opt_paren, opt_parens, TransformVisitor};
 
 macro_rules! desequence_many {
 	($exprs:expr, $stmts:ident, $wrap:expr) => {
