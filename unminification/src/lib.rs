@@ -1,4 +1,4 @@
-#![feature(box_patterns)]
+#![feature(box_patterns, box_into_inner)]
 
 // todo:
 // - desequence for loop init

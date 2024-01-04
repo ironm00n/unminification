@@ -98,13 +98,18 @@ macro_rules! relational_ops {
 }
 
 #[macro_export]
-/// Literals or `undefined`, `Infinity`, `NaN`
+/// Literals or `undefined`, `Infinity`, `NaN`, `Number.STATIC`
 macro_rules! effective_literals {
 	() => {
 		Expr::Lit(..)
-			| Expr::Ident(Ident {
-				sym: js_word!("undefined") | js_word!("Infinity") | js_word!("NaN"),
-				..
-			})
+		| Expr::Ident(Ident {
+			sym: js_word!("undefined") | js_word!("Infinity") | js_word!("NaN"),
+			..
+		})
+		| Expr::Member(MemberExpr {
+			obj: box Expr::Ident(Ident { sym: js_word!("Number"), .. }),
+			prop: MemberProp::Ident(..),
+			..
+		})
 	};
 }
