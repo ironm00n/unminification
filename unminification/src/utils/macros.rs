@@ -98,7 +98,7 @@ macro_rules! relational_ops {
 }
 
 #[macro_export]
-/// Literals or `undefined`, `Infinity`, `NaN`, `Number.STATIC`
+/// Literals or `undefined`, `Infinity`, `NaN`, or constants from `Number` and `Math`
 macro_rules! effective_literals {
 	() => {
 		Expr::Lit(..)
@@ -107,7 +107,7 @@ macro_rules! effective_literals {
 			..
 		})
 		| Expr::Member(MemberExpr {
-			obj: box Expr::Ident(Ident { sym: js_word!("Number"), .. }),
+			obj: box Expr::Ident(Ident { sym: js_word!("Number") | js_word!("Math"), .. }),
 			prop: MemberProp::Ident(..),
 			..
 		})
