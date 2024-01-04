@@ -9,6 +9,13 @@ use swc_core::{
 };
 
 #[macro_export]
+macro_rules! transform_test {
+	($test_name:ident, $input:expr, $expected:expr) => {
+		swc_core::ecma::transforms::testing::test!(Default::default(), |_| $crate::test::tr(), $test_name, $input, $expected);
+	};
+}
+
+#[macro_export]
 macro_rules! module_test {
 	($test_name:ident, $input:expr, $expected:expr) => {
 		swc_core::ecma::transforms::testing::test!(
@@ -29,38 +36,6 @@ macro_rules! module_test {
 pub fn tr() -> impl Fold {
 	chain!(resolver(Mark::new(), Mark::new(), false), as_folder(TransformVisitor))
 }
-
-test!(
-	Default::default(),
-	|_| tr(),
-	expand_true,
-	r#"!0;"#,   // input
-	r#"true;"#  // output
-);
-
-test!(
-	Default::default(),
-	|_| tr(),
-	expand_false,
-	r#"!1;"#,    // input
-	r#"false;"#  // output
-);
-
-test!(
-	Default::default(),
-	|_| tr(),
-	expand_undefined,
-	r#"void 0;"#,    // input
-	r#"undefined;"#  // output
-);
-
-test!(
-	Default::default(),
-	|_| tr(),
-	expand_infinity,
-	r#"1 / 0; -1 / 0;"#,      // input
-	r#"Infinity; -Infinity"#  // output
-);
 
 test!(
 	Default::default(),

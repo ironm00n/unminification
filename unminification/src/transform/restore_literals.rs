@@ -3,7 +3,7 @@ use swc_core::{
 	ecma::{ast::*, atoms::js_word},
 };
 
-use crate::TransformVisitor;
+use crate::{transform_test, TransformVisitor};
 
 impl TransformVisitor {
 	/// - `!0` ➞ `true`
@@ -95,3 +95,33 @@ impl TransformVisitor {
 		}
 	}
 }
+
+transform_test!(
+	restore_true,
+	r#"!0;"#,   // input
+	r#"true;"#  // output
+);
+
+transform_test!(
+	restore_false,
+	r#"!1;"#,    // input
+	r#"false;"#  // output
+);
+
+transform_test!(
+	restore_undefined,
+	r#"void 0;"#,    // input
+	r#"undefined;"#  // output
+);
+
+transform_test!(
+	restore_infinity,
+	r#"1 / 0; -1 / 0;"#,       // input
+	r#"Infinity; -Infinity;"#  // output
+);
+
+transform_test!(
+	restore_nan,
+	r#"0 / 0;"#, // input
+	r#"NaN"#     // output
+);

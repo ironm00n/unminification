@@ -1,5 +1,17 @@
 #![feature(box_patterns)]
 
+// todo:
+// - desequence for loop init
+// - ensure that do while loops are correctly desequenced
+// - convert for loops that should be while loops into while loops
+// - desequence return conditionals (test, cons, and alt)
+// - separate using the value of an assignment
+// - make `var a = e.a;` => `var e_a = e.a;`
+// - improve renaming when a variable is just an alias (ex. var Decimal = function () ...; exports.Decimal = Decimal;)
+// - [maybe] convert manual classes to es2015 classes
+// - [maybe] restore enums using TypeScript syntax
+// - [maybe] partially restore jsx/tsx syntax?
+
 use crate::renamer::TransformWebpackVisitor;
 use swc_core::{
 	ecma::{
