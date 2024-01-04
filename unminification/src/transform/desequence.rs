@@ -317,6 +317,18 @@ impl TransformVisitor {
 				})
 			}
 
+			Stmt::DoWhile(DoWhileStmt {
+				body: box inner_stmt @ stmt_match!(),
+				test,
+				..
+			}) => {
+				*stmt = Stmt::DoWhile(DoWhileStmt {
+					body: block_stmt!(inner_stmt),
+					test: test.clone(),
+					span: DUMMY_SP,
+				})
+			}
+
 			_ => {}
 		}
 	}

@@ -2,7 +2,6 @@
 
 // todo:
 // - desequence for loop init
-// - ensure that do while loops are correctly desequenced
 // - convert for loops that should be while loops into while loops
 // - desequence return conditionals (test, cons, and alt)
 // - separate using the value of an assignment
