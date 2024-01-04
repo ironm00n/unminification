@@ -3,7 +3,7 @@ use swc_core::{
 	ecma::{ast::*, atoms::js_word},
 };
 
-use crate::{opt_parens, TransformVisitor};
+use crate::{effective_literals, equality_ops, opt_parens, relational_ops, TransformVisitor};
 
 /// puts the stmt in a block stmt if it is a sequence expr
 macro_rules! block_if_needed {
@@ -31,7 +31,7 @@ pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
 		},
 
 		box Expr::Bin(BinExpr {
-			op: op @ (op!("==") | op!("!=") | op!("===") | op!("!==") | op!(">") | op!(">=") | op!("<") | op!("<=")),
+			op: op @ (equality_ops!() | relational_ops!()),
 			left,
 			right,
 			..
@@ -134,22 +134,28 @@ impl TransformVisitor {
 		}
 	}
 
-	/// swc switched the order of binary
+	/// swc switches the order of binary expressions so that constants are on the
+	/// left rather than the right
 	pub fn restore_bin_constants(&mut self, expr: &mut Expr) {
 		match expr {
 			Expr::Bin(BinExpr {
-				left: left @ box (Expr::Lit(..)
-				| Expr::Ident(Ident {
-					sym: js_word!("undefined") | js_word!("Infinity") | js_word!("NaN"),
-					..
-				})),
-				op: op @ (op!("==") | op!("===") | op!("!=") | op!("!==")),
+				left: left @ box effective_literals!(),
+				op: op @ (equality_ops!() | relational_ops!()),
 				right,
 				..
 			}) => {
 				*expr = Expr::Bin(BinExpr {
 					left: right.clone(),
-					op: *op,
+					op: match op {
+						equality_ops!() => *op,
+
+						op!(">") => op!("<"),
+						op!(">=") => op!("<="),
+						op!("<") => op!(">"),
+						op!("<=") => op!(">="),
+
+						_ => panic!("Invalid state"),
+					},
 					right: left.clone(),
 					span: DUMMY_SP,
 				})

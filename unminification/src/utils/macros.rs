@@ -73,9 +73,37 @@ macro_rules! is_false {
 macro_rules! is_undefined {
 	() => {
 		Expr::Ident(Ident { sym: js_word!("undefined"), .. })
-			| Expr::Unary(UnaryExpr {
-				op: op!("void"),
-				arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+		| Expr::Unary(UnaryExpr {
+			op: op!("void"),
+			arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+			..
+		})
+	};
+}
+
+#[macro_export]
+/// `==`, `!=`, `===`, `!==`
+macro_rules! equality_ops {
+	() => {
+		op!("==") | op!("!=") | op!("===") | op!("!==")
+	};
+}
+
+#[macro_export]
+/// `>`, `>=`, `<`, `<=`
+macro_rules! relational_ops {
+	() => {
+		op!(">") | op!(">=") | op!("<") | op!("<=")
+	};
+}
+
+#[macro_export]
+/// Literals or `undefined`, `Infinity`, `NaN`
+macro_rules! effective_literals {
+	() => {
+		Expr::Lit(..)
+			| Expr::Ident(Ident {
+				sym: js_word!("undefined") | js_word!("Infinity") | js_word!("NaN"),
 				..
 			})
 	};
