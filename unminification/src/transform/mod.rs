@@ -32,6 +32,7 @@ impl VisitMut for TransformVisitor {
 
 		expr.visit_mut_children_with(self);
 
+		self.restore_optional_chaining(expr);
 		self.restore_bin_constants(expr);
 	}
 
