@@ -33,6 +33,7 @@ impl VisitMut for TransformVisitor {
 
 		self.restore_optional_chaining(expr);
 		self.restore_bin_constants(expr);
+		self.restore_typeof_undefined(expr);
 	}
 
 	fn visit_mut_prop(&mut self, prop: &mut Prop) {

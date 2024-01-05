@@ -240,7 +240,7 @@ impl VisitMut for TransformWebpackVisitor {
 						let obj_name = match obj {
 							Expr::Ident(ident) => format!("{}", ident.sym),
 							Expr::This(..) => format!("this"),
-							_ => panic!("match failed"),
+							_ => unreachable!(),
 						};
 
 						match (obj_name.as_str(), prop_ident.sym.to_string().as_str()) {
@@ -252,7 +252,7 @@ impl VisitMut for TransformWebpackVisitor {
 						}
 					}
 
-					_ => panic!("match failed"),
+					_ => unreachable!(),
 				};
 
 				if !base_name.is_empty() {

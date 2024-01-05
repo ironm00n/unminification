@@ -43,7 +43,7 @@ pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
 				op!("<") => op!(">="),
 				op!("<=") => op!(">"),
 
-				_ => panic!("Invalid state"),
+				_ => unreachable!(),
 			},
 			left: left.clone(),
 			right: right.clone(),
@@ -59,7 +59,7 @@ pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
 			op: match op {
 				op!("&&") => op!("||"),
 				op!("||") => op!("&&"),
-				_ => panic!("Invalid state"),
+				_ => unreachable!(),
 			},
 			left: negate(&left),
 			right: negate(&right),
@@ -75,10 +75,10 @@ pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
 }
 
 impl TransformVisitor {
-	/// - foo && (a, b, c); ➞ if (foo) {a; b; c;};
-	/// - foo && bar; 			➞ if (foo) bar;
-	/// - foo || (a, b, c); ➞ if (!foo) {a; b; c;};
-	/// - foo || bar; 			➞ if (!foo) bar;
+	/// - `foo && (a, b, c);` ➞ `if (foo) {a; b; c;};`
+	/// - `foo && bar;` 			➞ `if (foo) bar;`
+	/// - `foo || (a, b, c);` ➞ `if (!foo) {a; b; c;};`
+	/// - `foo || bar;` 			➞ `if (!foo) bar;`
 	pub fn restore_if(&mut self, stmt: &mut Stmt) {
 		match stmt {
 			Stmt::Expr(ExprStmt {
@@ -109,10 +109,10 @@ impl TransformVisitor {
 		}
 	}
 
-	/// - foo ? (a, b) : (c, d);	➞ if (foo) { a; b; }; else { c; d; };
-	/// - foo ? (a, b) : c;				➞ if (foo) { a; b; }; else c;
-	/// - foo ? a : (c, d);				➞ if (foo) a; else { c; d; };
-	/// - foo ? a : c;  					➞ if (foo) a; else c;
+	/// - `foo ? (a, b) : (c, d);`	➞ `if (foo) { a; b; }; else { c; d; };`
+	/// - `foo ? (a, b) : c;`				➞ `if (foo) { a; b; }; else c;`
+	/// - `foo ? a : (c, d);`				➞ `if (foo) a; else { c; d; };`
+	/// - `foo ? a : c;`  					➞ `if (foo) a; else c;`
 	pub fn convert_ternary_statement(&mut self, stmt: &mut Stmt) {
 		match stmt {
 			Stmt::Expr(ExprStmt {
@@ -150,12 +150,38 @@ impl TransformVisitor {
 						op!("<") => op!(">"),
 						op!("<=") => op!(">="),
 
-						_ => panic!("Invalid state"),
+						_ => unreachable!(),
 					},
 					right: left.clone(),
 					span: DUMMY_SP,
 				})
 			}
+			_ => {}
+		}
+	}
+
+	/// - `typeof foo > "u"` ➞ `typeof foo === "undefined"`
+	/// - `typeof foo < "u"` ➞ `typeof foo !== "undefined"`
+	pub fn restore_typeof_undefined(&mut self, expr: &mut Expr) {
+		match expr {
+			Expr::Bin(BinExpr {
+				op: op @ (op!(">") | op!("<")),
+				left: left @ box Expr::Unary(UnaryExpr { op: op!("typeof"), .. }),
+				right: box Expr::Lit(Lit::Str(Str { value, .. })),
+				..
+			}) if &**value == "u" => {
+				*expr = Expr::Bin(BinExpr {
+					op: match op {
+						op!(">") => op!("==="),
+						op!("<") => op!("!=="),
+						_ => unreachable!(),
+					},
+					left: left.clone(),
+					right: "undefined".into(),
+					span: DUMMY_SP,
+				})
+			}
+
 			_ => {}
 		}
 	}
