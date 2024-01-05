@@ -1,8 +1,5 @@
 use crate::{effective_literals, equality_ops, opt_parens, relational_ops, TransformVisitor};
-use swc_core::{
-	common::DUMMY_SP,
-	ecma::{ast::*, atoms::js_word},
-};
+use swc_core::{common::DUMMY_SP, ecma::ast::*};
 
 /// puts the stmt in a block stmt if it is a sequence expr
 macro_rules! block_if_needed {
