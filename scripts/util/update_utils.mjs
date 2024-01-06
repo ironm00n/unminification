@@ -76,7 +76,11 @@ export const folder = `${year}/${month}-${day}_${hour}:${minute}`;
 export async function download(urls) {
   const queue = new PQueue({ concurrency: CONCURRENCY });
 
-  const promises = urls.map((url) => async () => {
+  const specialUrls = urls.filter((url) => WEBPACK_PREFIXES.includes(url.split(".")[0].replace("/assets/", "")));
+  const rest = urls.filter((url) => !specialUrls.includes(url));
+
+  // this way the the special urls don't mess up the other indexes
+  const promises = [...rest, ...specialUrls].map((url, index) => async () => {
     const res = await fetch(`${DISCORD_URL}${url}`).then((r) => r.text());
 
     const archive = url.substring("/assets/".length);
@@ -84,7 +88,7 @@ export async function download(urls) {
       const first = url.split(".")[0].replace("/assets/", "");
 
       if (WEBPACK_PREFIXES.includes(first)) return `current-${first}.js`;
-      else return `current-${urls.indexOf(url)}.js`;
+      else return `current-${index}.js`;
     })();
 
     await createFile(archive, current, res);
