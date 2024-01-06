@@ -1,4 +1,4 @@
-use crate::{effective_literals, equality_ops, opt_parens, relational_ops, TransformVisitor};
+use crate::{effective_literals, equality_ops, opt_parens, relational_ops, transform_test, TransformVisitor};
 use swc_core::{common::DUMMY_SP, ecma::ast::*};
 
 /// puts the stmt in a block stmt if it is a sequence expr
@@ -20,6 +20,11 @@ macro_rules! block_if_needed {
 /// Negates the expression
 pub(crate) fn negate(expr: &Box<Expr>) -> Box<Expr> {
 	match expr {
+		box Expr::Paren(ParenExpr { expr: inner, .. }) => Box::new(Expr::Paren(ParenExpr {
+			expr: negate(&inner),
+			span: DUMMY_SP,
+		})),
+
 		box Expr::Unary(UnaryExpr { op: op!("!"), arg, .. }) => match arg {
 			// remove redundant parenthesis
 			opt_parens!(box Expr::Paren(ParenExpr { expr, .. })) => expr.clone(),
@@ -186,3 +191,13 @@ impl TransformVisitor {
 		}
 	}
 }
+
+transform_test!(
+	negate_test,
+	r#"(1 === e[0] && 0 === e[1] && 0 === e[2] && 1 === e[3] && 0 === e[4] && 0 === e[5]) ||
+			((this.cache = null), this.queue.push(e));"#,
+	r#"if (e[0] !== 1 || e[1] !== 0 || e[2] !== 0 || e[3] !== 1 || e[4] !== 0 || e[5] !== 0) {
+		this.cache = null;
+		this.queue.push(e);
+	}"#
+);

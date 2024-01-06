@@ -120,6 +120,11 @@ macro_rules! relational_ops {
 macro_rules! effective_literals {
 	() => {
 		Expr::Lit(..)
+		| Expr::Unary(UnaryExpr {
+			op: op!(unary, "-"),
+			arg: box Expr::Lit(Lit::BigInt(..) | Lit::Num(..)),
+			..
+		})
 		| Expr::Ident(Ident {
 			sym: swc_core::ecma::atoms::js_word!("undefined") | swc_core::ecma::atoms::js_word!("Infinity") | swc_core::ecma::atoms::js_word!("NaN"),
 			..
