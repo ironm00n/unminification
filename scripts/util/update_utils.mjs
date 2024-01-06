@@ -88,7 +88,7 @@ export async function download(urls) {
       const first = url.split(".")[0].replace("/assets/", "");
 
       if (WEBPACK_PREFIXES.includes(first)) return `current-${first}.js`;
-      else return `current-${index}.js`;
+      else return `current-${index}-${first}.js`;
     })();
 
     await createFile(archive, current, res);
