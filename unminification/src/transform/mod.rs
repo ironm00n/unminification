@@ -8,9 +8,9 @@ use swc_core::{
 };
 
 pub(crate) mod compatibility;
+pub(crate) mod decompress;
 pub(crate) mod desequence;
 pub(crate) mod logic;
-pub(crate) mod other;
 pub(crate) mod restore_literals;
 pub(crate) mod webpack_modules;
 
@@ -25,7 +25,7 @@ impl VisitMut for TransformVisitor {
 		self.restore_undefined(expr);
 		self.restore_infinity(expr);
 		self.restore_nan(expr);
-		self.restore_max_safe_integer(expr);
+		self.restore_safe_integer(expr);
 
 		self.make_fn_block(expr);
 
@@ -79,6 +79,7 @@ impl VisitMut for TransformVisitor {
 	fn visit_mut_stmt(&mut self, stmt: &mut Stmt) {
 		self.convert_ternary_statement(stmt);
 		self.restore_if(stmt);
+		self.convert_while_loop(stmt);
 		self.make_blocks(stmt);
 
 		stmt.visit_mut_children_with(self);

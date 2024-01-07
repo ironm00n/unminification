@@ -38,14 +38,11 @@ macro_rules! stmt_match {
 				})
 			),
 			..
-		}) | Stmt::ForIn(ForInStmt {
-			right: opt_parens!(box Expr::Seq(..)),
-			..
-		}) | Stmt::ForOf(ForOfStmt {
-			right: opt_parens!(box Expr::Seq(..)),
-			..
 		}) | Stmt::Return(ReturnStmt {
 			arg: Some(opt_parens!(box Expr::Seq(..))),
+			..
+		}) | Stmt::Throw(ThrowStmt {
+			arg: opt_parens!(box Expr::Seq(..)),
 			..
 		}) | Stmt::If(IfStmt {
 			test: opt_parens!(box Expr::Seq(..)),
@@ -53,16 +50,31 @@ macro_rules! stmt_match {
 		}) | Stmt::Switch(SwitchStmt {
 			discriminant: opt_parens!(box Expr::Seq(..)),
 			..
-		}) | Stmt::Throw(ThrowStmt {
-			arg: opt_parens!(box Expr::Seq(..)),
+		}) | Stmt::ForIn(ForInStmt {
+			right: opt_parens!(box Expr::Seq(..)),
+			..
+		}) | Stmt::ForOf(ForOfStmt {
+			right: opt_parens!(box Expr::Seq(..)),
 			..
 		})
 	};
 }
 
+/// Replaces sequences with normal statements in the following forms:
+/// - `foo(), bar();` ➞ `foo(); bar();`
+/// - `foo = (baz(), bar);` ➞ `baz(); foo = bar`
+/// - `return (foo(), bar)` ➞ `foo(); return bar;`
+/// - `throw (foo(), bar)` ➞ `foo(); throw bar;`
+/// - `if ((foo = bar, baz)) ...` ➞ `foo = bar; if (baz) ...`
+/// - `switch (foo(), bar) {}` ➞ `foo(); switch(bar) {}`
+/// - `for (foo in (baz(), bar)) ...` ➞ `baz(); for (foo in bar) ...`
+/// - `for (foo of (baz(), bar)) ...` ➞ `baz(); for (foo of bar) ...`
+/// 
+/// note: it is not valid to desequence while, do...while, and for loop tests or
+/// for loop updates
 fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 	match stmt {
-		// converts a sequence of expressions into normal statements
+		// `foo(), bar();` ➞ `foo(); bar();`
 		Stmt::Expr(ExprStmt {
 			expr: opt_parens!(box Expr::Seq(SeqExpr { exprs: seq_exprs, .. })),
 			..
@@ -72,7 +84,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}
 		}
 
-		// assignment statement with sequence expressions
+		// `foo = (baz(), bar);` ➞ `baz(); foo = bar`
 		Stmt::Expr(ExprStmt {
 			expr: opt_parens!(
 				box Expr::Assign(AssignExpr {
@@ -92,40 +104,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			})));
 		}
 
-		// moves all but the last expression in the right side of a for in loop
-		Stmt::ForIn(ForInStmt {
-			left,
-			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
-			body,
-			..
-		}) => {
-			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForIn(ForInStmt {
-				left: left.clone(),
-				right: expr.clone(),
-				body: body.clone(),
-				span: DUMMY_SP,
-			}));
-		}
-
-		// moves all but the last expression in the right side of a for of loop
-		Stmt::ForOf(ForOfStmt {
-			left,
-			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
-			body,
-			is_await,
-			..
-		}) => {
-			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForOf(ForOfStmt {
-				left: left.clone(),
-				right: expr.clone(),
-				body: body.clone(),
-				is_await: is_await.clone(),
-				span: DUMMY_SP,
-			}));
-		}
-
-		// removes all but the last element in a sequence from a return statement
-		// and converts the into normal statements
+		// `return (foo(), bar)` ➞ `foo(); return bar;`
 		Stmt::Return(ReturnStmt {
 			arg: Some(opt_paren!(box Expr::Seq(SeqExpr { exprs, .. }))),
 			..
@@ -136,8 +115,15 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}));
 		}
 
-		// removes all but the last element in a sequence from an if statement
-		// and converts the into normal statements
+		// `throw (foo(), bar)` ➞ `foo(); throw bar;`
+		Stmt::Throw(ThrowStmt {
+			arg: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+			..
+		}) => {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }));
+		}
+
+		// `if ((foo = bar, baz)) ...` ➞ `foo = bar; if (baz) ...`
 		Stmt::If(IfStmt {
 			test: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
 			cons,
@@ -152,8 +138,7 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}));
 		}
 
-		// removes all but the last element in a sequence from a switch statement
-		// and converts the into normal statements
+		// `switch (foo(), bar) {}` ➞ `foo(); switch(bar) {}`
 		Stmt::Switch(SwitchStmt {
 			discriminant: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
 			cases,
@@ -166,13 +151,36 @@ fn desequence_stmt(stmt: &mut Stmt, stmts: &mut Vec<Stmt>) {
 			}));
 		}
 
-		// removes all but the last element in a sequence from a throw statement
-		// and converts the into normal statements
-		Stmt::Throw(ThrowStmt {
-			arg: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+		// `for (foo in (baz(), bar)) ...` ➞ `baz(); for (foo in bar) ...`
+		Stmt::ForIn(ForInStmt {
+			left,
+			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+			body,
 			..
 		}) => {
-			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::Throw(ThrowStmt { arg: expr.clone(), span: DUMMY_SP }));
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForIn(ForInStmt {
+				left: left.clone(),
+				right: expr.clone(),
+				body: body.clone(),
+				span: DUMMY_SP,
+			}));
+		}
+
+		// `for (foo of (baz(), bar)) ...` ➞ `baz(); for (foo of bar) ...`
+		Stmt::ForOf(ForOfStmt {
+			left,
+			right: opt_parens!(box Expr::Seq(SeqExpr { exprs, .. })),
+			body,
+			is_await,
+			..
+		}) => {
+			desequence_many!(exprs, stmts, |expr: Box<Expr>| Stmt::ForOf(ForOfStmt {
+				left: left.clone(),
+				right: expr.clone(),
+				body: body.clone(),
+				is_await: is_await.clone(),
+				span: DUMMY_SP,
+			}));
 		}
 
 		_ => stmts.push(stmt.clone()),
