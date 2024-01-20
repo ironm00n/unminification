@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor, module_test};
+use crate::{add_to_rename_self, ident_eq, module_test, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_asyncGeneratorStep";
@@ -209,7 +209,6 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
-
 
 module_test!(
 	_async_generator_step,

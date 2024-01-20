@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_classCallCheck";
@@ -67,3 +67,13 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_class_call_check,
+	r#"function n(e, t) {
+		if (!(e instanceof t)) throw new TypeError("Cannot call a class as a function");
+	}"#,
+	r#"function _classCallCheck(instance, Constructor) {
+		if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+	}"#
+);

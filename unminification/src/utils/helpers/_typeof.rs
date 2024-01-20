@@ -1,11 +1,11 @@
-use crate::{add_to_rename_self, ident_eq, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_typeof";
 const PARAM_0: &str = "obj";
 
 // var _typeof = function (obj) {
-// 	return obj && "undefined" != typeof Symbol && obj.constructor === Symbol ? "symbol" : typeof obj;
+// 	return obj && typeof Symbol != "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
 // };
 
 impl TransformWebpackVisitor {
@@ -34,12 +34,12 @@ impl TransformWebpackVisitor {
 										left: box Expr::Ident(test_left_left), // obj
 										right: box Expr::Bin(BinExpr {
 											op: op!("!="),
-											left: box Expr::Lit(Lit::Str(Str { value: test_right_left, .. })), // "undefined"
-											right: box Expr::Unary(UnaryExpr {
+											left: box Expr::Unary(UnaryExpr {
 												op: op!("typeof"),
 												arg: box Expr::Ident(Ident { sym: js_word!("Symbol"), .. }),
 												..
 											}),
+											right: box Expr::Lit(Lit::Str(Str { value: test_right_left, .. })), // "undefined"
 											..
 										}),
 										..
@@ -78,3 +78,13 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_typeof,
+	r#"var c = function(e) {
+		return e && "undefined" != typeof Symbol && e.constructor === Symbol ? "symbol" : typeof e;
+	};"#,
+	r#"var _typeof = function(obj) {
+		return obj && typeof Symbol != "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
+	};"#
+);

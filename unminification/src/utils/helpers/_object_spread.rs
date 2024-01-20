@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, opt_paren, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, opt_paren, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_objectSpread";
@@ -11,7 +11,7 @@ const CB_1_PARAM_0: &str = "key";
 
 // function _objectSpread(target) {
 // 	for (var index = 1; index < arguments.length; index++) {
-// 		var source = null != arguments[index] ? arguments[index] : {},
+// 		var source = arguments[index] != null ? arguments[index] : {},
 // 			ownKeys = Object.keys(source);
 // 		if (typeof Object.getOwnPropertySymbols == "function")
 // 			ownKeys = ownKeys.concat(
@@ -69,43 +69,40 @@ impl TransformWebpackVisitor {
 							init: Option::Some(box Expr::Lit(Lit::Num(Number { value: 1.0, .. }))),
 							..
 						}] if ident_eq!(for_test_left, for_index) && ident_eq!(for_update_arg, for_index) => match &mut for_stmts[..] {
-							[Stmt::Decl(Decl::Var(box VarDecl { decls: for_body_decls, .. })), Stmt::Expr(ExprStmt {
-								expr:
-									box Expr::Bin(BinExpr {
-										op: op!("&&"),
-										left: box Expr::Bin(BinExpr {
-											op: op!("=="),
-											left: box Expr::Lit(Lit::Str(Str { value: stmt_1_left_left, .. })), // "function"
-											right: box Expr::Unary(UnaryExpr {
-												op: op!("typeof"),
-												arg: box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }), // Object
-													prop: MemberProp::Ident(stmt_1_left_right_arg_prop),         // getOwnPropertySymbols
-													..
-												}),
-												..
-											}),
-											..
-										}),
-										right: box Expr::Paren(ParenExpr {
-											expr: box Expr::Assign(AssignExpr {
-												op: op!("="),
-												left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: stmt_1_right_expr_left, .. })), // ownKeys
-												right: box Expr::Call(CallExpr {
-													callee: Callee::Expr(box Expr::Member(MemberExpr {
-														obj: box Expr::Ident(stmt_1_right_expr_right_callee_obj),       // ownKeys
-														prop: MemberProp::Ident(Ident { sym: js_word!("concat"), .. }), // concat
-														..
-													})),
-													args: stmt_1_right_expr_args,
-													..
-												}),
-												..
-											}),
+							[Stmt::Decl(Decl::Var(box VarDecl { decls: for_body_decls, .. })), Stmt::If(IfStmt {
+								test: box Expr::Bin(BinExpr {
+									op: op!("=="),
+									left: box Expr::Unary(UnaryExpr {
+										op: op!("typeof"),
+										arg: box Expr::Member(MemberExpr {
+											obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }), // Object
+											prop: MemberProp::Ident(stmt_1_left_right_arg_prop),         // getOwnPropertySymbols
 											..
 										}),
 										..
 									}),
+									right: box Expr::Lit(Lit::Str(Str { value: stmt_1_left_left, .. })), // "function"
+									..
+								}),
+								cons: box Stmt::Expr(ExprStmt {
+									expr: opt_paren!(
+										box Expr::Assign(AssignExpr {
+											op: op!("="),
+											left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: stmt_1_right_expr_left, .. })), // ownKeys
+											right: box Expr::Call(CallExpr {
+												callee: Callee::Expr(box Expr::Member(MemberExpr {
+													obj: box Expr::Ident(stmt_1_right_expr_right_callee_obj),       // ownKeys
+													prop: MemberProp::Ident(Ident { sym: js_word!("concat"), .. }), // concat
+													..
+												})),
+												args: stmt_1_right_expr_args,
+												..
+											}),
+											..
+										})
+									),
+									..
+								}),
 								..
 							}), Stmt::Expr(ExprStmt {
 								expr: box Expr::Call(CallExpr {
@@ -153,8 +150,7 @@ impl TransformWebpackVisitor {
 				init: Option::Some(box Expr::Cond(CondExpr {
 					test: box Expr::Bin(BinExpr {
 						op: op!("!="),
-						left: box Expr::Lit(Lit::Null(_)),
-						right: box Expr::Member(MemberExpr {
+						left: box Expr::Member(MemberExpr {
 							obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }), // arguments
 							prop: MemberProp::Computed(ComputedPropName {
 								expr: box Expr::Ident(local_var_0_init_test_right), // index
@@ -162,6 +158,7 @@ impl TransformWebpackVisitor {
 							}),
 							..
 						}),
+						right: box Expr::Lit(Lit::Null(_)),
 						..
 					}),
 					cons: box Expr::Member(MemberExpr {
@@ -340,3 +337,35 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_object_spread,
+	r#"function f(e) {
+		for(var t = 1; t < arguments.length; t++) {
+			var n = null != arguments[t] ? arguments[t] : {}, 
+				o = Object.keys(n);
+			"function" == typeof Object.getOwnPropertySymbols && 
+				(o = o.concat(Object.getOwnPropertySymbols(n).filter(function(e) {
+					return Object.getOwnPropertyDescriptor(n, e).enumerable;
+				})));
+			o.forEach(function(t) {
+				_defineProperty(e, t, n[t]);
+			});
+		}
+		return e;
+	}"#,
+	r#"function _objectSpread(target) {
+		for(var index = 1; index < arguments.length; index++) {
+			var source = arguments[index] != null ? arguments[index] : {}, 
+				ownKeys = Object.keys(source);
+			if (typeof Object.getOwnPropertySymbols == "function") 
+				ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+					return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+				}));
+			ownKeys.forEach(function(key) {
+				_defineProperty(target, key, source[key]);
+			});
+		}
+		return target;
+	}"#
+);

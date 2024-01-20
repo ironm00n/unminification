@@ -22,7 +22,11 @@ macro_rules! module_test {
 			|_| $crate::test::tr(),
 			$test_name,
 			// use module, exports, and require to prevent name collisions
-			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {", $input, "}}]);"),
+			concat!(
+				"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {",
+				$input,
+				"}}]);"
+			),
 			concat!(
 				"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {",
 				$expected,
@@ -177,7 +181,7 @@ test!(
 			return r;
 		}
 		function u(e, t) {
-			for(var n = 0; n < t.length; n++){
+			for(var n = 0; n < t.length; n++) {
 				var r = t[n];
 				r.enumerable = r.enumerable || false;
 				r.configurable = true;
@@ -189,11 +193,13 @@ test!(
 			return e && "undefined" != typeof Symbol && e.constructor === Symbol ? "symbol" : typeof e;
 		};
 		function f(e) {
-			for(var t = 1; t < arguments.length; t++){
-				var n = null != arguments[t] ? arguments[t] : {}, o = Object.keys(n);
-				"function" == typeof Object.getOwnPropertySymbols && (o = o.concat(Object.getOwnPropertySymbols(n).filter(function(e) {
-					return Object.getOwnPropertyDescriptor(n, e).enumerable;
-				})));
+			for(var t = 1; t < arguments.length; t++) {
+				var n = null != arguments[t] ? arguments[t] : {}, 
+					o = Object.keys(n);
+				"function" == typeof Object.getOwnPropertySymbols && 
+					(o = o.concat(Object.getOwnPropertySymbols(n).filter(function(e) {
+						return Object.getOwnPropertyDescriptor(n, e).enumerable;
+					})));
 				o.forEach(function(t) {
 					r(e, t, n[t]);
 				});
@@ -229,28 +235,30 @@ test!(
 			return obj;
 		}
 		function _arrayLikeToArray(arr, len) {
-			if (null == len || len > arr.length) len = arr.length;
+			if (len == null || len > arr.length) len = arr.length;
 			for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
 			return arr2;
 		}
 		function _defineProperties(target, props) {
-			for(var index = 0; index < props.length; index++){
+			for(var index = 0; index < props.length; index++) {
 				var descriptor = props[index];
 				descriptor.enumerable = descriptor.enumerable || false;
 				descriptor.configurable = true;
-				"value" in descriptor && (descriptor.writable = true);
+				if ("value" in descriptor) descriptor.writable = true;
 				Object.defineProperty(target, descriptor.key, descriptor);
 			}
 		}
 		var _typeof = function(obj) {
-			return obj && "undefined" != typeof Symbol && obj.constructor === Symbol ? "symbol" : typeof obj;
+			return obj && typeof Symbol != "undefined" && obj.constructor === Symbol ? "symbol" : typeof obj;
 		};
 		function _objectSpread(target) {
-			for(var index = 1; index < arguments.length; index++){
-				var source = null != arguments[index] ? arguments[index] : {}, ownKeys = Object.keys(source);
-				if (typeof Object.getOwnPropertySymbols == "function") ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
-					return Object.getOwnPropertyDescriptor(source, sym).enumerable;
-				}));
+			for(var index = 1; index < arguments.length; index++) {
+				var source = arguments[index] != null ? arguments[index] : {}, 
+					ownKeys = Object.keys(source);
+				if (typeof Object.getOwnPropertySymbols == "function") 
+					ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+						return Object.getOwnPropertyDescriptor(source, sym).enumerable;
+					}));
 				ownKeys.forEach(function(key) {
 					_defineProperty(target, key, source[key]);
 				});
@@ -317,4 +325,3 @@ test!(
 			}
 		}]);"#
 );
-
