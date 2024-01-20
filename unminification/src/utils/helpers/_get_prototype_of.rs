@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_getPrototypeOf";
@@ -115,3 +115,19 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_get_prototype_of,
+	r#"function e(t) {
+		e = Object.setPrototypeOf ? Object.getPrototypeOf : function(e) {
+			return e.__proto__ || Object.getPrototypeOf(e);
+		};
+		return e(t);
+	}"#,
+	r#"function _getPrototypeOf(obj) {
+		_getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf : function(obj) {
+			return obj.__proto__ || Object.getPrototypeOf(obj);
+		};
+		return _getPrototypeOf(obj);
+	}"#
+);

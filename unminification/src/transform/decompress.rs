@@ -1,4 +1,4 @@
-use crate::TransformVisitor;
+use crate::{TransformVisitor, dummy_true_lit};
 use swc_core::{
 	common::DUMMY_SP,
 	ecma::{ast::*, utils::member_expr},
@@ -39,7 +39,7 @@ impl TransformVisitor {
 				..
 			}) => {
 				*stmt = Stmt::While(WhileStmt {
-					test: Box::new(Expr::Lit(Lit::Bool(Bool { value: true, span: DUMMY_SP }))),
+					test: Box::new(dummy_true_lit!()),
 					body: body.clone(),
 					span: DUMMY_SP
 				})

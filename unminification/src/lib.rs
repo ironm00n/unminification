@@ -1,4 +1,4 @@
-#![feature(box_patterns, box_into_inner, if_let_guard, let_chains)]
+#![feature(box_patterns, box_into_inner, if_let_guard, let_chains, iter_advance_by)]
 
 // todo:
 // - desequence for loop init

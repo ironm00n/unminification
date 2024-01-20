@@ -61,6 +61,10 @@ impl VisitMut for TransformWebpackVisitor {
 				}),
 				..
 			}) if sym_prop_name.to_string() != "undefined" && sym_prop_name.to_string() != "null" && to_rename.sym.to_string().len() < 3 => {
+				if self.is_pending_rename(&to_rename.to_id()) {
+					return;
+				}
+
 				add_to_rename!("destructure-assign", to_rename, sym_prop_name);
 			}
 

@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, opt_paren, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_arrayLikeToArray";
@@ -8,7 +8,7 @@ const FOR_LOOP_INDEX: &str = "index";
 const FOR_LOOP_ARRAY: &str = "arr2";
 
 // function _arrayLikeToArray(arr, len) {
-// 	(null == len || len > arr.length) && (len = arr.length); // this is just an if statement
+// 	if (null == len || len > arr.length) len = arr.length;
 // 	for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
 // 	return arr2;
 // }
@@ -27,48 +27,44 @@ impl TransformWebpackVisitor {
 				..
 			} => match &mut params[..] {
 				[Param { pat: Pat::Ident(arr_param), .. }, Param { pat: Pat::Ident(len_param), .. }] => match &mut stmts[..] {
-					[Stmt::Expr(ExprStmt {
-						expr:
+					[Stmt::If(IfStmt {
+						test: opt_paren!(
 							box Expr::Bin(BinExpr {
-								op: op!("&&"),
-								left: box Expr::Paren(ParenExpr {
-									expr: box Expr::Bin(BinExpr {
-										op: op!("||"),
-										left: box Expr::Bin(BinExpr {
-											op: op!("=="),
-											left: box Expr::Lit(Lit::Null(_)),
-											right: box Expr::Ident(bin_left_left_right),
-											..
-										}),
-										right: box Expr::Bin(BinExpr {
-											op: op!(">"),
-											left: box Expr::Ident(bin_left_right_left),
-											right: box Expr::Member(MemberExpr {
-												obj: box Expr::Ident(bin_left_right_right),
-												prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
-												..
-											}),
-											..
-										}),
-										..
-									}),
+								op: op!("||"),
+								left: box Expr::Bin(BinExpr {
+									op: op!("=="),
+									left: box Expr::Ident(bin_left_left_right),
+									right: box Expr::Lit(Lit::Null(_)),
 									..
 								}),
-								right: box Expr::Paren(ParenExpr {
-									expr: box Expr::Assign(AssignExpr {
-										op: op!("="),
-										left: PatOrExpr::Pat(box Pat::Ident(bin_right_left)),
-										right: box Expr::Member(MemberExpr {
-											obj: box Expr::Ident(bin_right_right),
-											prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
-											..
-										}),
+								right: box Expr::Bin(BinExpr {
+									op: op!(">"),
+									left: box Expr::Ident(bin_left_right_left),
+									right: box Expr::Member(MemberExpr {
+										obj: box Expr::Ident(bin_left_right_right),
+										prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
 										..
 									}),
 									..
 								}),
 								..
-							}),
+							})
+						),
+						cons: box Stmt::Expr(ExprStmt {
+							expr: opt_paren!(
+								box Expr::Assign(AssignExpr {
+									op: op!("="),
+									left: PatOrExpr::Pat(box Pat::Ident(bin_right_left)),
+									right: box Expr::Member(MemberExpr {
+										obj: box Expr::Ident(bin_right_right),
+										prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
+										..
+									}),
+									..
+								})
+							),
+							..
+						}),
 						..
 					}), Stmt::For(ForStmt {
 						init: Option::Some(VarDeclOrExpr::VarDecl(box VarDecl { decls: for_init_delcs, .. })),
@@ -125,3 +121,17 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_array_like_to_array,
+	r#"function o(e, t) {
+		(null == t || t > e.length) && (t = e.length);
+		for (var n = 0, r = new Array(t); n < t; n++) r[n] = e[n];
+		return r;
+	}"#,
+	r#"function _arrayLikeToArray(arr, len) {
+		if (len == null || len > arr.length) len = arr.length;
+		for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
+		return arr2;
+	}"#
+);

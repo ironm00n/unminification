@@ -21,7 +21,8 @@ macro_rules! module_test {
 			Default::default(),
 			|_| $crate::test::tr(),
 			$test_name,
-			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (e, t, n) => {", $input, "}}]);"),
+			// use module, exports, and require to prevent name collisions
+			concat!("(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {", $input, "}}]);"),
 			concat!(
 				"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {",
 				$expected,
@@ -199,19 +200,6 @@ test!(
 			}
 			return e;
 		}
-		function i(e, t, n, r, o, u, c) {
-			try {
-				var f = e[u](c), i = f.value;
-			} catch (a) {
-				n(a);
-				return;
-			}
-			f.done ? t(i) : Promise.resolve(i).then(r, o);
-		}
-		function a(e) {
-			if (undefined === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
-			return e;
-		}
 	}}]);"#,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function _getPrototypeOf(obj) {
@@ -231,17 +219,18 @@ test!(
 			if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
 		}
 		function _defineProperty(obj, key, value) {
-			key in obj ? Object.defineProperty(obj, key, {
+			if (key in obj) Object.defineProperty(obj, key, {
 				value: value,
 				enumerable: true,
 				configurable: true,
 				writable: true
-			}) : obj[key] = value;
+			});
+			else obj[key] = value;
 			return obj;
 		}
 		function _arrayLikeToArray(arr, len) {
-			(null == len || len > arr.length) && (len = arr.length);
-			for(var index = 0, arr2 = new Array(len); index < len; index++)arr2[index] = arr[index];
+			if (null == len || len > arr.length) len = arr.length;
+			for (var index = 0, arr2 = new Array(len); index < len; index++) arr2[index] = arr[index];
 			return arr2;
 		}
 		function _defineProperties(target, props) {
@@ -259,28 +248,14 @@ test!(
 		function _objectSpread(target) {
 			for(var index = 1; index < arguments.length; index++){
 				var source = null != arguments[index] ? arguments[index] : {}, ownKeys = Object.keys(source);
-				"function" == typeof Object.getOwnPropertySymbols && (ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
+				if (typeof Object.getOwnPropertySymbols == "function") ownKeys = ownKeys.concat(Object.getOwnPropertySymbols(source).filter(function(sym) {
 					return Object.getOwnPropertyDescriptor(source, sym).enumerable;
-				})));
+				}));
 				ownKeys.forEach(function(key) {
 					_defineProperty(target, key, source[key]);
 				});
 			}
 			return target;
-		}
-		function _asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
-			try {
-				var info = gen[key](arg),
-					value = info.value;
-			} catch (error) {
-				reject(error);
-				return;
-			}
-			info.done ? resolve(value) : Promise.resolve(value).then(_next, _throw);
-		}
-		function _assertThisInitialized(self) {
-			if (undefined === self) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
-			return self;
 		}
 	}}]);"#
 );
@@ -343,33 +318,3 @@ test!(
 		}]);"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
-	_define_properties,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {0: (e, t, n) => {
-			function l(e, t) {
-				for (var n = 0; n < t.length; n++) {
-					var r = t[n];
-					(r.enumerable = r.enumerable || !1),
-						(r.configurable = !0),
-						"value" in r && (r.writable = !0),
-						Object.defineProperty(e, r.key, r);
-				}
-			}
-		}
-	}]);"#,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		0: (module, exports, require) => {
-			function _defineProperties(target, props) {
-				for (var index = 0; index < props.length; index++) {
-					var descriptor = props[index];
-					descriptor.enumerable = descriptor.enumerable || false;
-					descriptor.configurable = true;
-					"value" in descriptor && (descriptor.writable = true);
-					Object.defineProperty(target, descriptor.key, descriptor);
-				}
-			}
-		}
-	}]);"#
-);

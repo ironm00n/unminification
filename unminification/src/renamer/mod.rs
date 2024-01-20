@@ -14,6 +14,19 @@ pub struct TransformWebpackVisitor {
 	pub ids: Arc<Mutex<Vec<Id>>>,
 }
 
+impl TransformWebpackVisitor {
+	fn is_pending_rename(&mut self, id: &Id) -> bool {
+		if let Some(val) = self.rename.try_lock().unwrap().get(id)
+			&& val.len() > 2
+		{
+			return true;
+		} else {
+			return false;
+		}
+		// return
+	}
+}
+
 impl Renamer for TransformWebpackVisitor {
 	const MANGLE: bool = false;
 	const RESET_N: bool = true;

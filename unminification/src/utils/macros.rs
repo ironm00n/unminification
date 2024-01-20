@@ -136,3 +136,12 @@ macro_rules! effective_literals {
 		})
 	};
 }
+
+#[macro_export]
+macro_rules! dummy_true_lit {
+	() => {{
+		use swc_core::{common::DUMMY_SP, ecma::ast::*};
+
+		Expr::Lit(Lit::Bool(Bool { value: true, span: DUMMY_SP }))
+	}};
+}

@@ -12,7 +12,6 @@ struct_variant_width = 30
 array_width = 120
 chain_width = 120
 
-
 # match_arm_blocks = false
 # overflow_delimited_expr = true
 # width_heuristics = false

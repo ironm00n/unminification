@@ -7,12 +7,14 @@ const PARAM_1: &str = "key";
 const PARAM_2: &str = "value";
 
 // function _defineProperty(obj, key, value) {
-// 	key in obj ? Object.defineProperty(obj, key, {
-// 		value: value,
-// 		enumerable: true,
-// 		configurable: true,
-// 		writable: true
-// 	}) : obj[key] = value;
+// 	if (key in obj)
+// 		Object.defineProperty(obj, key, {
+// 			value: value,
+// 			enumerable: true,
+// 			configurable: true,
+// 			writable: true
+// 		})
+//	else obj[key] = value;
 // 	return obj;
 // }
 
@@ -30,15 +32,15 @@ impl TransformWebpackVisitor {
 				..
 			} => match &mut params[..] {
 				[Param { pat: Pat::Ident(obj_param), .. }, Param { pat: Pat::Ident(key_param), .. }, Param { pat: Pat::Ident(value_param), .. }] => match &mut stmts[..] {
-					[Stmt::Expr(ExprStmt {
-						expr: box Expr::Cond(CondExpr {
-							test: box Expr::Bin(BinExpr {
-								op: op!("in"),
-								left: box Expr::Ident(test_left),
-								right: box Expr::Ident(test_right),
-								..
-							}),
-							cons: box Expr::Call(CallExpr {
+					[Stmt::If(IfStmt {
+						test: box Expr::Bin(BinExpr {
+							op: op!("in"),
+							left: box Expr::Ident(test_left),
+							right: box Expr::Ident(test_right),
+							..
+						}),
+						cons: box Stmt::Expr(ExprStmt {
+							expr: box Expr::Call(CallExpr {
 								callee: Callee::Expr(box Expr::Member(MemberExpr {
 									obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }),
 									prop: MemberProp::Ident(define_prop),
@@ -47,7 +49,10 @@ impl TransformWebpackVisitor {
 								args: def_prop_args,
 								..
 							}),
-							alt: opt_paren!(
+							..
+						}),
+						alt: Some(box Stmt::Expr(ExprStmt {
+							expr: opt_paren!(
 								box Expr::Assign(AssignExpr {
 									op: op!("="),
 									left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
@@ -63,7 +68,7 @@ impl TransformWebpackVisitor {
 								})
 							),
 							..
-						}),
+						})),
 						..
 					}), Stmt::Return(ReturnStmt {
 						arg: Option::Some(box Expr::Ident(ret)),
@@ -127,12 +132,13 @@ module_test!(
 		return e;
 	}"#,
 	r#"function _defineProperty(obj, key, value) {
-		key in obj ? Object.defineProperty(obj, key, {
+		if (key in obj) Object.defineProperty(obj, key, {
 			value: value,
 			enumerable: true,
 			configurable: true,
 			writable: true
-		}) : obj[key] = value;
+		});
+		else obj[key] = value;
 		return obj;
 	}"#
 );
@@ -153,12 +159,13 @@ module_test!(
 		);
 	}"#,
 	r#"function _defineProperty(obj, key, value) {
-		key in obj ? Object.defineProperty(obj, key, {
+		if (key in obj) Object.defineProperty(obj, key, {
 			value: value,
 			enumerable: true,
 			configurable: true,
 			writable: true
-		}) : obj[key] = value;
+		});
+		else obj[key] = value;
 		return obj;
 	}"#
 );

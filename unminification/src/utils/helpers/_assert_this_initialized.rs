@@ -5,12 +5,12 @@ const FN_NAME: &str = "_assertThisInitialized";
 const PARAM_0: &str = "self";
 
 // function _assertThisInitialized(self) {
-// 	if (undefined === self) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+// 	if (self === undefined) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
 // 	return self;
 // }
 
 // function _assertThisInitialized(self) {
-// 	if (undefined === self) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
+// 	if (self === undefined) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 // 	return self;
 // }
 
@@ -31,8 +31,8 @@ impl TransformWebpackVisitor {
 					[Stmt::If(IfStmt {
 						test: box Expr::Bin(BinExpr {
 							op: op!("==="),
-							left: box is_undefined!(),
-							right: box Expr::Ident(if_test_right), // self
+							left: box Expr::Ident(if_test_right), // self
+							right: box is_undefined!(),
 							..
 						}),
 						cons: box Stmt::Throw(ThrowStmt {
@@ -80,7 +80,7 @@ module_test!(
 		return e;
 	}"#,
 	r#"function _assertThisInitialized(self) {
-		if (undefined === self) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+		if (self === undefined) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
 		return self;
 	}"#
 );
@@ -92,7 +92,7 @@ module_test!(
 		return e;
 	}"#,
 	r#"function _assertThisInitialized(self) {
-		if (undefined === self) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
+		if (self === undefined) throw ReferenceError("this hasn't been initialised - super() hasn't been called");
 		return self;
 	}"#
 );

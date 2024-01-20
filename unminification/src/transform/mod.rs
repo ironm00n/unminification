@@ -27,7 +27,7 @@ impl VisitMut for TransformVisitor {
 		self.restore_nan(expr);
 		self.restore_safe_integer(expr);
 
-		self.make_fn_block(expr);
+		self.make_arrow_fn_block(expr);
 
 		expr.visit_mut_children_with(self);
 

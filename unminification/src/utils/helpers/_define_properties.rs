@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, is_false, is_true, opt_paren, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, is_false, is_true, module_test, opt_paren, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_defineProperties";
@@ -110,30 +110,26 @@ impl TransformWebpackVisitor {
 												})
 											),
 											..
-										}), Stmt::Expr(ExprStmt {
-											expr: box Expr::Bin(BinExpr {
-												op: op!("&&"),
-												left: box Expr::Bin(BinExpr {
-													op: op!("in"),
-													left: box Expr::Lit(Lit::Str(Str { value: stmt_3_value_lit, .. })),
-													right: box Expr::Ident(stmt_3_right),
-													..
-												}),
-												right: box Expr::Paren(ParenExpr {
-													expr: opt_paren!(
-														box Expr::Assign(AssignExpr {
-															op: op!("="),
-															left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-																obj: box Expr::Ident(stmt_3_right_obj),
-																prop: MemberProp::Ident(stmt_3_right_prop),
-																..
-															}))),
-															right: box is_true!(),
+										}), Stmt::If(IfStmt {
+											test: box Expr::Bin(BinExpr {
+												op: op!("in"),
+												left: box Expr::Lit(Lit::Str(Str { value: stmt_3_value_lit, .. })),
+												right: box Expr::Ident(stmt_3_right),
+												..
+											}),
+											cons: box Stmt::Expr(ExprStmt {
+												expr: opt_paren!(
+													box Expr::Assign(AssignExpr {
+														op: op!("="),
+														left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+															obj: box Expr::Ident(stmt_3_right_obj),
+															prop: MemberProp::Ident(stmt_3_right_prop),
 															..
-														})
-													),
-													..
-												}),
+														}))),
+														right: box is_true!(),
+														..
+													})
+												),
 												..
 											}),
 											..
@@ -191,3 +187,25 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+module_test!(
+	_define_properties,
+	r#"function l(e, t) {
+		for (var n = 0; n < t.length; n++) {
+			var r = t[n];
+			(r.enumerable = r.enumerable || !1),
+				(r.configurable = !0),
+				"value" in r && (r.writable = !0),
+				Object.defineProperty(e, r.key, r);
+		}
+	}"#,
+	r#"function _defineProperties(target, props) {
+		for (var index = 0; index < props.length; index++) {
+			var descriptor = props[index];
+			descriptor.enumerable = descriptor.enumerable || false;
+			descriptor.configurable = true;
+			if ("value" in descriptor) descriptor.writable = true;
+			Object.defineProperty(target, descriptor.key, descriptor);
+		}
+	}"#
+);

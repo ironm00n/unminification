@@ -13,12 +13,12 @@ const CB_1_PARAM_0: &str = "key";
 // 	for (var index = 1; index < arguments.length; index++) {
 // 		var source = null != arguments[index] ? arguments[index] : {},
 // 			ownKeys = Object.keys(source);
-// 		"function" == typeof Object.getOwnPropertySymbols &&
-// 			(ownKeys = ownKeys.concat(
+// 		if (typeof Object.getOwnPropertySymbols == "function")
+// 			ownKeys = ownKeys.concat(
 // 				Object.getOwnPropertySymbols(source).filter(function (sym) {
 // 					return Object.getOwnPropertyDescriptor(source, sym).enumerable;
 // 				})
-// 			));
+// 			);
 // 		ownKeys.forEach(function (key) {
 // 			_defineProperty(target, key, source[key]);
 // 		});

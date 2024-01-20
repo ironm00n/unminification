@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, TransformWebpackVisitor, module_test};
 use swc_core::ecma::{ast::*, atoms::js_word};
 
 const FN_NAME: &str = "_asyncGeneratorStep";
@@ -21,7 +21,8 @@ const LOCAL_CATCH: &str = "error";
 // 		reject(error);
 // 		return;
 // 	}
-// 	info.done ? resolve(value) : Promise.resolve(value).then(_next, _throw);
+// 	if (info.done) resolve(value);
+//	else Promise.resolve(value).then(_next, _throw);
 // }
 
 impl TransformWebpackVisitor {
@@ -74,38 +75,40 @@ impl TransformWebpackVisitor {
 						}),
 						finalizer: Option::None,
 						..
-					}), Stmt::Expr(ExprStmt {
-						expr:
-							box Expr::Cond(CondExpr {
-								test: box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(stmt1_test_obj),     // info
-									prop: MemberProp::Ident(stmt1_test_prop), // done
-									..
-								}),
-								cons: box Expr::Call(CallExpr {
-									callee: Callee::Expr(box Expr::Ident(stmt1_cons_callee)), // resolve
-									args: stmt1_cons_args,                                    // (value)
-									..
-								}),
-								alt: box Expr::Call(CallExpr {
-									callee: Callee::Expr(box Expr::Member(MemberExpr {
-										obj: box Expr::Call(CallExpr {
-											callee: Callee::Expr(box Expr::Member(MemberExpr {
-												obj: box Expr::Ident(Ident { sym: js_word!("Promise"), .. }), // Promise
-												prop: MemberProp::Ident(stmt1_alt_callee_obj_callee_prop),    // resolve
-												..
-											})),
-											args: stmt1_alt_callee_obj_args, // (value)
-											..
-										}),
-										prop: MemberProp::Ident(stmt1_alt_callee_prop), // then
-										..
-									})),
-									args: stmt1_alt_args, // (_next, _throw)
-									..
-								}),
+					}), Stmt::If(IfStmt {
+						test: box Expr::Member(MemberExpr {
+							obj: box Expr::Ident(stmt1_test_obj),     // info
+							prop: MemberProp::Ident(stmt1_test_prop), // done
+							..
+						}),
+						cons: box Stmt::Expr(ExprStmt {
+							expr: box Expr::Call(CallExpr {
+								callee: Callee::Expr(box Expr::Ident(stmt1_cons_callee)), // resolve
+								args: stmt1_cons_args,                                    // (value)
 								..
 							}),
+							..
+						}),
+						alt: Some(box Stmt::Expr(ExprStmt {
+							expr: box Expr::Call(CallExpr {
+								callee: Callee::Expr(box Expr::Member(MemberExpr {
+									obj: box Expr::Call(CallExpr {
+										callee: Callee::Expr(box Expr::Member(MemberExpr {
+											obj: box Expr::Ident(Ident { sym: js_word!("Promise"), .. }), // Promise
+											prop: MemberProp::Ident(stmt1_alt_callee_obj_callee_prop),    // resolve
+											..
+										})),
+										args: stmt1_alt_callee_obj_args, // (value)
+										..
+									}),
+									prop: MemberProp::Ident(stmt1_alt_callee_prop), // then
+									..
+								})),
+								args: stmt1_alt_args, // (_next, _throw)
+								..
+							}),
+							..
+						})),
 						..
 					})] if ident_eq!(stmt1_test_prop, "done") && ident_eq!(stmt1_cons_callee, resolve_param) && ident_eq!(stmt1_alt_callee_obj_callee_prop, "resolve") && ident_eq!(stmt1_alt_callee_prop, "then") => match &mut try_block[..] {
 						[Stmt::Decl(Decl::Var(box VarDecl { decls: try_decls, .. }))] => match &mut try_decls[..] {
@@ -206,3 +209,28 @@ impl TransformWebpackVisitor {
 		}
 	}
 }
+
+
+module_test!(
+	_async_generator_step,
+	r#"function i(e, t, n, r, o, u, c) {
+		try {
+			var f = e[u](c), i = f.value;
+		} catch (a) {
+			n(a);
+			return;
+		}
+		f.done ? t(i) : Promise.resolve(i).then(r, o);
+	}"#,
+	r#"function _asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) {
+		try {
+			var info = gen[key](arg),
+				value = info.value;
+		} catch (error) {
+			reject(error);
+			return;
+		}
+		if (info.done) resolve(value);
+		else Promise.resolve(value).then(_next, _throw);
+	}"#
+);
