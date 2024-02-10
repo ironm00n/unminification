@@ -8,6 +8,7 @@
 // - improve renaming when a variable is just an alias (ex. var Decimal = function () ...; exports.Decimal = Decimal;)
 // - restore template strings
 // - destructure imported functions when called with an undefined this `(0, func)(...)`
+// - desequence var decls assign
 // - [maybe] convert manual classes to es2015 classes
 // - [maybe] restore enums using TypeScript syntax
 // - [maybe] partially restore jsx/tsx syntax?
