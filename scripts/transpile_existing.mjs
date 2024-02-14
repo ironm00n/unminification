@@ -35,4 +35,6 @@ if (ALL) {
   await transpile("./src/current", "./src/other");
 }
 
+console.log("done")
+
 output_measure("total:", "transpile_existing");
