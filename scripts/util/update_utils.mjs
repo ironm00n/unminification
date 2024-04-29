@@ -143,6 +143,7 @@ export async function swc($in, out) {
     $in,
     "--out-dir",
     out,
+    "--strip-leading-paths"
   ]);
 }
 

@@ -7,6 +7,7 @@ import PQueue from "p-queue";
 import { colors as c } from "./util/colors.mjs";
 import { cmd, getNestedFiles, output_measure } from "./util/command_line_utils.mjs";
 import { CONCURRENCY, biomeFormatAll, transpile } from "./util/update_utils.mjs";
+import assert from "assert";
 
 performance.mark("update_other");
 
@@ -28,7 +29,7 @@ try {
 performance.mark("removed_old");
 output_measure("remove:", "update_other", "removed_old");
 
-let match1 = false;
+/* let match1 = false;
 let match2 = false;
 for (const line of currentWeb) {
   if (line.match(/\s*.\.u = function \(e\) \{/)) {
@@ -51,12 +52,91 @@ for (const line of currentWeb) {
       });
     }
   }
+} */
+
+let match1 = false,
+  match2 = false,
+  match3 = false,
+  match4 = false;
+
+let lastNum = null;
+
+for (let line of currentWeb) {
+  if (line.match(/\s*.\.u = function \(e\) \{/)) {
+    match1 = true;
+    continue;
+  }
+
+  if (match1 && !match2) {
+    if (line.match(/return e === /)) {
+      match2 = true;
+      line = line.replace("return", ":");
+    } else {
+      throw new Error("Expected return, got: " + line);
+    }
+  }
+
+  if (match1 && match2 && !match3) {
+    if (line.match(/: "" \+(?:\s*)?$/)) {
+      match3 = true;
+      continue;
+    } else if (lastNum == null) {
+      const regex = /\s*?: e === "(\d+)"/;
+      const match = line.match(regex);
+      assert(match);
+      lastNum = match[1];
+    } else {
+      const regex = /\s*?\? "" \+ e \+ "\.(.*).js"/;
+      let match = line.match(regex);
+      // assert(match)
+
+      if (!match) {
+        const regex = /\s*?\? "\d+\.(.*).js"/;
+        match = line.match(regex);
+      }
+
+      if (!match) {
+        throw new Error("Cannot match: " + line);
+      }
+
+      otherFiles.push({
+        name: `${lastNum}.js`,
+        file: `${lastNum}.${match[1]}.js`,
+      });
+
+      lastNum = null;
+    }
+  }
+
+  if (match1 && match2 && match3 && !match4) {
+    if (line.match(/\{(?:\s*)?$/)) {
+      match4 = true;
+    } else {
+      throw new Error('Expected "{", found: ' + line);
+    }
+  }
+
+  if (match1 && match2 && match3 && match4) {
+    if (line.match(/\}\[e\] \+/)) {
+      break;
+    } else {
+      const regex = /\s*?(\d+): "(.*)",/;
+      const match = line.match(regex);
+      if (match) {
+        otherFiles.push({
+          name: `${match[1]}.js`,
+          file: `${match[2]}.js`,
+        });
+      }
+    }
+  }
 }
 
 console.log(otherFiles.length);
 
 if (otherFiles.length === 0) {
   console.error("No files found to download");
+  console.dir([match1, match2, match3, match4]);
   process.exit(1);
 }
 
