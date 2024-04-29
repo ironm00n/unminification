@@ -10,14 +10,14 @@ use swc_core::{
 #[macro_export]
 macro_rules! transform_test {
 	($test_name:ident, $input:expr, $expected:expr) => {
-		swc_core::ecma::transforms::testing::test!(Default::default(), |_| $crate::test::tr(), $test_name, $input, $expected);
+		swc_core::ecma::transforms::testing::test_inline!(Default::default(), |_| $crate::test::tr(), $test_name, $input, $expected);
 	};
 }
 
 #[macro_export]
 macro_rules! module_test {
 	($test_name:ident, $input:expr, $expected:expr) => {
-		swc_core::ecma::transforms::testing::test!(
+		swc_core::ecma::transforms::testing::test_inline!(
 			Default::default(),
 			|_| $crate::test::tr(),
 			$test_name,
@@ -41,9 +41,7 @@ pub fn tr() -> impl Fold {
 	chain!(resolver(Mark::new(), Mark::new(), false), as_folder(TransformVisitor))
 }
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	expand_literals,
 	r#"
 	if (!0) {
@@ -63,9 +61,7 @@ test!(
 	}"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	module_params,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([
 		[69572],
@@ -89,9 +85,7 @@ test!(
 	]);"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	alt_module_params,
 	r#"!(function () {
 		var t,
@@ -111,9 +105,7 @@ test!(
 	}();"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	renaming_in_module,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		var a = require(123);
@@ -145,9 +137,7 @@ test!(
 	}}]);"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	rename_helpers,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], { 0: (module, exports, require) => {
 		function e(t) {
@@ -268,9 +258,7 @@ test!(
 	}}]);"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	module_mapping,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
 		0: (e, t, n) => {
@@ -296,17 +284,13 @@ test!(
 	}]);"#
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	sequence_to_expression,
 	r#"a = 1, b = 2;"#, // input
 	r#"a = 1; b = 2;"#  // output
 );
 
-test!(
-	Default::default(),
-	|_| tr(),
+transform_test!(
 	duplicate_key,
 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
 			0: (e, t, n) => {

@@ -1,5 +1,5 @@
 use crate::{add_to_rename_self, ident_eq, module_test, word_eq, TransformWebpackVisitor};
-use swc_core::ecma::{ast::*, atoms::js_word};
+use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_typeof";
 const PARAM_0: &str = "obj";
@@ -25,47 +25,48 @@ impl TransformWebpackVisitor {
 			} => match &mut params[..] {
 				[Param { pat: Pat::Ident(obj_param), .. }] => match &mut stmts[..] {
 					[Stmt::Return(ReturnStmt {
-						arg:
-							Option::Some(box Expr::Cond(CondExpr {
-								test: box Expr::Bin(BinExpr {
+						arg: Option::Some(box Expr::Cond(CondExpr {
+							test: box Expr::Bin(BinExpr {
+								op: op!("&&"),
+								left: box Expr::Bin(BinExpr {
 									op: op!("&&"),
-									left: box Expr::Bin(BinExpr {
-										op: op!("&&"),
-										left: box Expr::Ident(test_left_left), // obj
-										right: box Expr::Bin(BinExpr {
-											op: op!("!="),
-											left: box Expr::Unary(UnaryExpr {
-												op: op!("typeof"),
-												arg: box Expr::Ident(Ident { sym: js_word!("Symbol"), .. }),
-												..
-											}),
-											right: box Expr::Lit(Lit::Str(Str { value: test_right_left, .. })), // "undefined"
-											..
-										}),
-										..
-									}),
+									left: box Expr::Ident(test_left_left), // obj
 									right: box Expr::Bin(BinExpr {
-										op: op!("==="),
-										left: box Expr::Member(MemberExpr {
-											obj: box Expr::Ident(test_right_obj), // obj
-											prop: MemberProp::Ident(Ident { sym: js_word!("constructor"), .. }),
+										op: op!("!="),
+										left: box Expr::Unary(UnaryExpr {
+											op: op!("typeof"),
+											arg: box Expr::Ident(symbol_ident_test_left), // Symbol
 											..
 										}),
-										right: box Expr::Ident(Ident { sym: js_word!("Symbol"), .. }),
+										right: box Expr::Lit(Lit::Str(Str { value: test_right_left, .. })), // "undefined"
 										..
 									}),
 									..
 								}),
-								cons: box Expr::Lit(Lit::Str(Str { value: cons_val, .. })), // "symbol"
-								alt: box Expr::Unary(UnaryExpr {
-									op: op!("typeof"),
-									arg: box Expr::Ident(alt_arg), // obj
+								right: box Expr::Bin(BinExpr {
+									op: op!("==="),
+									left: box Expr::Member(MemberExpr {
+										obj: box Expr::Ident(test_right_obj),       // obj
+										prop: MemberProp::Ident(constructor_ident), // constructor
+										..
+									}),
+									right: box Expr::Ident(symbol_ident_test_right), // Symbol
 									..
 								}),
 								..
-							})),
+							}),
+							cons: box Expr::Lit(Lit::Str(Str { value: cons_val, .. })), // "symbol"
+							alt: box Expr::Unary(UnaryExpr {
+								op: op!("typeof"),
+								arg: box Expr::Ident(alt_arg), // obj
+								..
+							}),
+							..
+						})),
 						..
-					})] if ident_eq!(test_left_left, obj_param) && word_eq!(test_right_left, "undefined") && ident_eq!(test_right_obj, obj_param) && word_eq!(cons_val, "symbol") && ident_eq!(alt_arg, obj_param) => {
+					})]
+						if ident_eq!(symbol_ident_test_left, "Symbol") && ident_eq!(constructor_ident, "constructor") && ident_eq!(symbol_ident_test_right, "Symbol") && ident_eq!(test_left_left, obj_param) && word_eq!(test_right_left, "undefined") && ident_eq!(test_right_obj, obj_param) && word_eq!(cons_val, "symbol") && ident_eq!(alt_arg, obj_param) =>
+					{
 						add_to_rename_self!(self, "_typeof", fn_name, FN_NAME, true);
 						add_to_rename_self!(self, "_typeof-param0", obj_param, PARAM_0, true);
 						return true;

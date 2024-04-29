@@ -1,4 +1,4 @@
-use crate::TransformWebpackVisitor;
+use crate::{ident_eq, TransformWebpackVisitor};
 use swc_core::ecma::ast::*;
 
 pub(crate) mod helpers;
@@ -15,7 +15,7 @@ macro_rules! add_to_rename_self {
 					$thing,
 					$to_rename.sym.to_string(),
 					$self.rename.try_lock().unwrap().get(&$to_rename.to_id()).unwrap().to_string(),
-					swc_core::ecma::atoms::JsWord::from($new_name)
+					swc_core::ecma::atoms::JsWord::from($new_name.clone())
 				);
 			}
 		} else {
@@ -25,9 +25,9 @@ macro_rules! add_to_rename_self {
 
 	// ignore check
 	($self:ident, $thing:literal, $to_rename:ident, $new_name:ident, true) => {
-		tracing::info!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), swc_core::ecma::atoms::JsWord::from($new_name));
+		tracing::info!("[{}] renaming {} to {}", $thing, $to_rename.sym.to_string(), swc_core::ecma::atoms::JsWord::from($new_name.clone()));
 
-		$self.rename.try_lock().unwrap().insert($to_rename.to_id(), swc_core::ecma::atoms::JsWord::from($new_name));
+		$self.rename.try_lock().unwrap().insert($to_rename.to_id(), swc_core::ecma::atoms::JsWord::from($new_name.clone()));
 	};
 }
 
@@ -55,5 +55,64 @@ impl TransformWebpackVisitor {
 
 	pub fn handle_var_fn(&mut self, e: &mut VarDeclarator) {
 		[Self::_typeof].into_iter().any(|func| func(self, e));
+	}
+}
+
+#[inline(always)]
+pub fn is_obj_set_proto(expr: &Box<Expr>) -> bool {
+	is_obj_prop(expr, "setPrototypeOf")
+}
+
+#[inline(always)]
+pub fn is_obj_get_proto(expr: &Box<Expr>) -> bool {
+	is_obj_prop(expr, "getPrototypeOf")
+}
+
+#[inline(always)]
+pub fn is_obj_prop(expr: &Box<Expr>, prop_name: &str) -> bool {
+	match expr {
+		box Expr::Member(MemberExpr {
+			ref obj,
+			prop: MemberProp::Ident(prop),
+			..
+		}) if is_obj(obj) && prop.sym.to_string() == prop_name => true,
+		_ => false,
+	}
+}
+
+#[inline(always)]
+pub fn is_obj(expr: &Box<Expr>) -> bool {
+	matches!(expr, box Expr::Ident(obj) if ident_eq!(obj, "Object"))
+}
+
+/// determines if the expression is `undefined` or `void 0`
+pub fn is_undefined(expr: &Box<Expr>) -> bool {
+	match expr {
+		box Expr::Ident(ident) => ident_eq!(ident, "undefined"),
+		box Expr::Unary(UnaryExpr {
+			op: op!("void"),
+			arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
+			..
+		}) => true,
+		_ => false,
+	}
+}
+
+/// Literals or `undefined`, `Infinity`, `NaN`, or constants from `Number` and `Math`
+pub fn is_effective_literal(expr: &Box<Expr>) -> bool {
+	match expr {
+		box Expr::Lit(..) => true,
+		box Expr::Unary(UnaryExpr {
+			op: op!(unary, "-"),
+			arg: box Expr::Lit(Lit::BigInt(..) | Lit::Num(..)),
+			..
+		}) => true,
+		box Expr::Ident(ident) => ident_eq!(ident, "undefined") || ident_eq!(ident, "Infinity") || ident_eq!(ident, "NaN"),
+		box Expr::Member(MemberExpr {
+			obj: box Expr::Ident(obj_ident),
+			prop: MemberProp::Ident(..),
+			..
+		}) => ident_eq!(obj_ident, "Number") || ident_eq!(obj_ident, "Math"),
+		_ => false,
 	}
 }

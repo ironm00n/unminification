@@ -1,8 +1,5 @@
-use crate::{is_undefined, module_test, opt_parens, transform_test, TransformVisitor};
-use swc_core::{
-	common::DUMMY_SP,
-	ecma::{ast::*, atoms::js_word},
-};
+use crate::{ident_eq, module_test, opt_parens, transform_test, utils::is_undefined, TransformVisitor};
+use swc_core::{common::DUMMY_SP, ecma::ast::*};
 
 /// Returns the first object in a [MemberExpr]:
 ///
@@ -64,7 +61,6 @@ impl TransformVisitor {
 
 	/// - `foo == null ? undefined : foo.bar` ➞ `foo?.bar`
 	/// - `foo == null ? undefined : foo.bar()` ➞ `foo?.bar()`
-	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn restore_optional_chaining(&mut self, expr: &mut Expr) {
 		match expr {
 			// foo == null ? undefined : foo.bar
@@ -75,11 +71,12 @@ impl TransformVisitor {
 					right: box Expr::Lit(Lit::Null(..)),
 					..
 				}),
-				cons: box is_undefined!(),
+				cons: ref undef,
 				alt: box Expr::Member(mem_expr),
 				..
 			}) if let Some(base_ident) = base_obj(mem_expr).as_ident()
-				&& test_ident.to_id() == base_ident.to_id() =>
+				&& test_ident.to_id() == base_ident.to_id()
+				&& is_undefined(undef) =>
 			{
 				*expr = Expr::OptChain(opt_chain_base(&mem_expr))
 			}
@@ -92,7 +89,7 @@ impl TransformVisitor {
 					right: box Expr::Lit(Lit::Null(..)),
 					..
 				}),
-				cons: box is_undefined!(),
+				cons: ref undef,
 				alt: box Expr::Call(CallExpr {
 					callee: Callee::Expr(box Expr::Member(mem_expr)),
 					args,
@@ -100,7 +97,8 @@ impl TransformVisitor {
 				}),
 				..
 			}) if let Some(base_ident) = base_obj(mem_expr).as_ident()
-				&& test_ident.to_id() == base_ident.to_id() =>
+				&& test_ident.to_id() == base_ident.to_id()
+				&& is_undefined(undef) =>
 			{
 				*expr = Expr::OptChain(OptChainExpr {
 					base: Box::new(OptChainBase::Call(OptCall {
@@ -138,8 +136,7 @@ impl TransformVisitor {
 				let mut new_decls = Vec::new();
 
 				let (kind, i) = match &stmts[..] {
-					// the first stmt in a func is often just empty var decls, which can be 
-					// ignored
+					// the first stmt in a func is often just empty var decls, which can be ignored
 					[Stmt::Decl(Decl::Var(box VarDecl {
 						kind: VarDeclKind::Var,
 						decls: empty_decls,
@@ -202,254 +199,183 @@ fn are_empty_decls(decls: &Vec<VarDeclarator>) -> bool {
 	return true;
 }
 
+#[inline]
+/// `arguments.length`
+fn is_arguments_length(expr: &Box<Expr>) -> bool {
+	match expr {
+		box Expr::Member(MemberExpr {
+			obj: box Expr::Ident(arguments),
+			prop: MemberProp::Ident(length),
+			..
+		}) if ident_eq!(arguments, "arguments") && ident_eq!(length, "length") => true,
+		_ => false,
+	}
+}
+
+#[inline]
+/// `arguments.length op INDEX`
+fn is_arg_len_op_i(expr: &Box<Expr>, g_op: BinaryOp) -> Option<&f64> {
+	match expr {
+		box Expr::Bin(BinExpr {
+			op,
+			ref left,
+			right: box Expr::Lit(Lit::Num(Number { value: ref num, .. })),
+			..
+		}) if *op == g_op && is_arguments_length(&left) => Some(num),
+		_ => None,
+	}
+}
+
+#[inline]
+/// `arguments[INDEX]`
+fn is_args_i(expr: &Box<Expr>, i: &f64) -> bool {
+	match expr {
+		box Expr::Member(MemberExpr {
+			obj: box Expr::Ident(arguments),
+			prop: MemberProp::Computed(ComputedPropName {
+				expr: box Expr::Lit(Lit::Num(Number { value: idex_num, .. })),
+				..
+			}),
+			..
+		}) if ident_eq!(arguments, "arguments") && idex_num == i => true,
+		_ => false,
+	}
+}
+
+/// `arguments[INDEX] op undefined`
+fn is_arg_i_op_undef(expr: &Box<Expr>, i: &f64, g_op: BinaryOp) -> bool {
+	match expr {
+		box Expr::Bin(BinExpr {
+			op,
+			ref left,
+			right: box Expr::Ident(undefined),
+			..
+		}) if *op == g_op && is_args_i(left, i) && ident_eq!(undefined, "undefined") => true,
+		_ => false,
+	}
+}
+
 fn manage_default_params(decls: &Vec<VarDeclarator>, new_params: &mut Vec<Param>, new_decls: &mut Vec<VarDeclarator>) {
 	for decl in decls {
 		match decl {
 			// arguments.length > INDEX && arguments[INDEX] !== undefined ? arguments[INDEX] : DEFAULT_VAL;
 			VarDeclarator {
 				name: name_pat,
-				init:
-					Some(box Expr::Cond(CondExpr {
-						test:
-							box Expr::Bin(BinExpr {
-								op: op!("&&"),
-								left: box Expr::Bin(BinExpr {
-									op: op!(">"),
-									left: box Expr::Member(MemberExpr {
-										obj: box Expr::Ident(Ident {
-											sym: js_word!("arguments"),
-											optional: false,
-											..
-										}),
-										prop: MemberProp::Ident(Ident {
-											sym: js_word!("length"),
-											optional: false,
-											..
-										}),
-										..
-									}),
-									right: box Expr::Lit(Lit::Num(Number { value: num_val, .. })),
-									..
-								}),
-								right: box Expr::Bin(BinExpr {
-									op: op!("!=="),
-									left: box Expr::Member(MemberExpr {
-										obj: box Expr::Ident(Ident {
-											sym: js_word!("arguments"),
-											optional: false,
-											..
-										}),
-										prop: MemberProp::Computed(ComputedPropName {
-											expr: box Expr::Lit(Lit::Num(Number { value: index_num_val, .. })),
-											..
-										}),
-										..
-									}),
-									right: box Expr::Ident(Ident { sym: js_word!("undefined"), .. }),
-									..
-								}),
-								..
-							}),
-						cons: box Expr::Member(MemberExpr {
-							obj: box Expr::Ident(Ident {
-								sym: js_word!("arguments"),
-								optional: false,
-								..
-							}),
-							prop: MemberProp::Computed(ComputedPropName {
-								expr: box Expr::Lit(Lit::Num(Number { value: index_num_val_res, .. })),
-								..
-							}),
-							..
-						}),
-						alt: default_value,
+				init: Some(box Expr::Cond(CondExpr {
+					test: box Expr::Bin(BinExpr {
+						op: op!("&&"),
+						left: arg_len_gt_i,
+						right: arg_i_ne_undef,
 						..
-					})),
+					}),
+					cons: res_args_i,
+					alt: default_value,
+					..
+				})),
 				..
-			} if num_val == index_num_val && num_val == index_num_val_res && &(new_params.len() as f64) == num_val => new_params.push(Param {
-				pat: Pat::Assign(AssignPat {
-					left: Box::new(name_pat.clone()),
-					right: default_value.clone(),
+			} if let Some(i) = is_arg_len_op_i(arg_len_gt_i, op!(">"))
+				&& is_arg_i_op_undef(arg_i_ne_undef, i, op!("!=="))
+				&& is_args_i(res_args_i, i)
+				&& new_params.len() as f64 == *i =>
+			{
+				new_params.push(Param {
+					pat: Pat::Assign(AssignPat {
+						left: Box::new(name_pat.clone()),
+						right: default_value.clone(),
+						span: DUMMY_SP,
+					}),
+					decorators: vec![],
 					span: DUMMY_SP,
-				}),
-				decorators: vec![],
-				span: DUMMY_SP,
-			}),
+				})
+			}
 
 			// arguments.length > INDEX ? arguments[INDEX] : undefined
 			VarDeclarator {
 				name: name_pat,
 				init: Some(box Expr::Cond(CondExpr {
-					test: box Expr::Bin(BinExpr {
-						op: op!(">"),
-						left: box Expr::Member(MemberExpr {
-							obj: box Expr::Ident(Ident {
-								sym: js_word!("arguments"),
-								optional: false,
-								..
-							}),
-							prop: MemberProp::Ident(Ident {
-								sym: js_word!("length"),
-								optional: false,
-								..
-							}),
-							..
-						}),
-						right: box Expr::Lit(Lit::Num(Number { value: num_val, .. })),
-						..
-					}),
-					cons: box Expr::Member(MemberExpr {
-						obj: box Expr::Ident(Ident {
-							sym: js_word!("arguments"),
-							optional: false,
-							..
-						}),
-						prop: MemberProp::Computed(ComputedPropName {
-							expr: box Expr::Lit(Lit::Num(Number { value: index_num_val_res, .. })),
-							..
-						}),
-						..
-					}),
-					alt: box Expr::Ident(Ident { sym: js_word!("undefined"), .. }),
+					test: arg_len_gt_i,
+					cons: res_args_i,
+					alt: box Expr::Ident(undefined_alt_ident),
 					..
 				})),
 				..
-			} if num_val == index_num_val_res && &(new_params.len() as f64) == num_val => new_params.push(Param {
-				pat: name_pat.clone(),
-				decorators: vec![],
-				span: DUMMY_SP,
-			}),
+			} if let Some(i) = is_arg_len_op_i(arg_len_gt_i, op!(">"))
+				&& is_args_i(res_args_i, i)
+				&& ident_eq!(undefined_alt_ident, "undefined")
+				&& new_params.len() as f64 == *i =>
+			{
+				new_params.push(Param {
+					pat: name_pat.clone(),
+					decorators: vec![],
+					span: DUMMY_SP,
+				})
+			}
 
 			// !(arguments.length > INDEX) || arguments[INDEX] === undefined || arguments[INDEX]
 			VarDeclarator {
 				name: name_pat,
-				init:
-					Some(box Expr::Bin(BinExpr {
+				init: Some(box Expr::Bin(BinExpr {
+					op: op!("||"),
+					left: box Expr::Bin(BinExpr {
 						op: op!("||"),
-						left:
-							box Expr::Bin(BinExpr {
-								op: op!("||"),
-								left: box Expr::Unary(UnaryExpr {
-									op: op!("!"),
-									arg: opt_parens!(
-										box Expr::Bin(BinExpr {
-											op: op!(">"),
-											left: box Expr::Member(MemberExpr {
-												obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }),
-												prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
-												..
-											}),
-											right: box Expr::Lit(Lit::Num(Number { value: num_val, .. })),
-											..
-										})
-									),
-									..
-								}),
-								right: box Expr::Bin(BinExpr {
-									op: op!("==="),
-									left: box Expr::Member(MemberExpr {
-										obj: box Expr::Ident(Ident {
-											sym: js_word!("arguments"),
-											optional: false,
-											..
-										}),
-										prop: MemberProp::Computed(ComputedPropName {
-											expr: box Expr::Lit(Lit::Num(Number { value: index_num_val, .. })),
-											..
-										}),
-										..
-									}),
-									right: box Expr::Ident(Ident { sym: js_word!("undefined"), .. }),
-									..
-								}),
-								..
-							}),
-						right: box Expr::Member(MemberExpr {
-							obj: box Expr::Ident(Ident {
-								sym: js_word!("arguments"),
-								optional: false,
-								..
-							}),
-							prop: MemberProp::Computed(ComputedPropName {
-								expr: box Expr::Lit(Lit::Num(Number { value: index_num_val_res, .. })),
-								..
-							}),
+						left: box Expr::Unary(UnaryExpr {
+							op: op!("!"),
+							arg: opt_parens!(arg_len_gt_i),
 							..
 						}),
+						right: arg_i_eq_undef,
 						..
-					})),
+					}),
+					right: res_args_i,
+					..
+				})),
 				..
-			} if num_val == index_num_val && num_val == index_num_val_res && &(new_params.len() as f64) == num_val => new_params.push(Param {
-				pat: Pat::Assign(AssignPat {
-					left: Box::new(name_pat.clone()),
-					right: Box::new(Expr::Lit(Lit::Bool(Bool { value: true, span: DUMMY_SP }))),
+			} if let Some(i) = is_arg_len_op_i(arg_len_gt_i, op!(">"))
+				&& is_arg_i_op_undef(arg_i_eq_undef, i, op!("==="))
+				&& is_args_i(res_args_i, i)
+				&& new_params.len() as f64 == *i =>
+			{
+				new_params.push(Param {
+					pat: Pat::Assign(AssignPat {
+						left: Box::new(name_pat.clone()),
+						right: Box::new(Expr::Lit(Lit::Bool(Bool { value: true, span: DUMMY_SP }))),
+						span: DUMMY_SP,
+					}),
+					decorators: vec![],
 					span: DUMMY_SP,
-				}),
-				decorators: vec![],
-				span: DUMMY_SP,
-			}),
+				})
+			}
 
 			// arguments.length > INDEX && arguments[INDEX] !== undefined && arguments[INDEX]
 			VarDeclarator {
 				name: name_pat,
-				init:
-					Some(box Expr::Bin(BinExpr {
+				init: Some(box Expr::Bin(BinExpr {
+					op: op!("&&"),
+					left: box Expr::Bin(BinExpr {
 						op: op!("&&"),
-						left: box Expr::Bin(BinExpr {
-							op: op!("&&"),
-							left: box Expr::Bin(BinExpr {
-								op: op!(">"),
-								left: box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }),
-									prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }),
-									..
-								}),
-								right: box Expr::Lit(Lit::Num(Number { value: num_val, .. })),
-								..
-							}),
-							right: box Expr::Bin(BinExpr {
-								op: op!("!=="),
-								left: box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(Ident {
-										sym: js_word!("arguments"),
-										optional: false,
-										..
-									}),
-									prop: MemberProp::Computed(ComputedPropName {
-										expr: box Expr::Lit(Lit::Num(Number { value: index_num_val, .. })),
-										..
-									}),
-									..
-								}),
-								right: box Expr::Ident(Ident { sym: js_word!("undefined"), .. }),
-								..
-							}),
-							..
-						}),
-						right: box Expr::Member(MemberExpr {
-							obj: box Expr::Ident(Ident {
-								sym: js_word!("arguments"),
-								optional: false,
-								..
-							}),
-							prop: MemberProp::Computed(ComputedPropName {
-								expr: box Expr::Lit(Lit::Num(Number { value: index_num_val_res, .. })),
-								..
-							}),
-							..
-						}),
+						left: arg_len_gt_i,
+						right: arg_i_ne_undef,
 						..
-					})),
+					}),
+					right: res_args_i,
+					..
+				})),
 				..
-			} if num_val == index_num_val && num_val == index_num_val_res && &(new_params.len() as f64) == num_val => new_params.push(Param {
-				pat: Pat::Assign(AssignPat {
-					left: Box::new(name_pat.clone()),
-					right: Box::new(Expr::Lit(Lit::Bool(Bool { value: false, span: DUMMY_SP }))),
+			} if let Some(i) = is_arg_len_op_i(arg_len_gt_i, op!(">"))
+				&& is_arg_i_op_undef(arg_i_ne_undef, i, op!("!=="))
+				&& is_args_i(res_args_i, i)
+				&& new_params.len() as f64 == *i =>
+			{
+				new_params.push(Param {
+					pat: Pat::Assign(AssignPat {
+						left: Box::new(name_pat.clone()),
+						right: Box::new(Expr::Lit(Lit::Bool(Bool { value: false, span: DUMMY_SP }))),
+						span: DUMMY_SP,
+					}),
+					decorators: vec![],
 					span: DUMMY_SP,
-				}),
-				decorators: vec![],
-				span: DUMMY_SP,
-			}),
+				})
+			}
 
 			_ => new_decls.push(decl.clone()),
 		}

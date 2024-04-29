@@ -1,5 +1,5 @@
-use crate::{add_to_rename_self, ident_eq, module_test, opt_paren, word_eq, TransformWebpackVisitor};
-use swc_core::ecma::{ast::*, atoms::js_word};
+use crate::{add_to_rename_self, ident_eq, module_test, opt_paren, utils::is_obj_prop, word_eq, TransformWebpackVisitor};
+use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_objectSpread";
 const PARAM_0: &str = "target";
@@ -28,7 +28,6 @@ const CB_1_PARAM_0: &str = "key";
 
 impl TransformWebpackVisitor {
 	// this is a mess
-	#[allow(illegal_floating_point_literal_pattern)]
 	pub fn _object_spread(&mut self, e: &mut FnDecl) -> bool {
 		match e {
 			FnDecl {
@@ -47,8 +46,8 @@ impl TransformWebpackVisitor {
 							op: op!("<"),
 							left: box Expr::Ident(for_test_left), // index
 							right: box Expr::Member(MemberExpr {
-								obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }), // arguments
-								prop: MemberProp::Ident(Ident { sym: js_word!("length"), .. }), // length
+								obj: box Expr::Ident(test_right_arguments), // arguments
+								prop: MemberProp::Ident(test_right_length), // length
 								..
 							}),
 							..
@@ -63,76 +62,78 @@ impl TransformWebpackVisitor {
 					}), Stmt::Return(ReturnStmt {
 						arg: Option::Some(box Expr::Ident(ret_arg)), // target
 						..
-					})] if ident_eq!(ret_arg, param_target) => match &mut for_init_decls[..] {
-						[VarDeclarator {
-							name: Pat::Ident(BindingIdent { id: for_index, .. }),
-							init: Option::Some(box Expr::Lit(Lit::Num(Number { value: 1.0, .. }))),
-							..
-						}] if ident_eq!(for_test_left, for_index) && ident_eq!(for_update_arg, for_index) => match &mut for_stmts[..] {
-							[Stmt::Decl(Decl::Var(box VarDecl { decls: for_body_decls, .. })), Stmt::If(IfStmt {
-								test: box Expr::Bin(BinExpr {
-									op: op!("=="),
-									left: box Expr::Unary(UnaryExpr {
-										op: op!("typeof"),
-										arg: box Expr::Member(MemberExpr {
-											obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }), // Object
-											prop: MemberProp::Ident(stmt_1_left_right_arg_prop),         // getOwnPropertySymbols
+					})]
+						if ident_eq!(test_right_arguments, "arguments") && ident_eq!(test_right_length, "length") && ident_eq!(ret_arg, param_target) =>
+					{
+						match &mut for_init_decls[..] {
+							[VarDeclarator {
+								name: Pat::Ident(BindingIdent { id: for_index, .. }),
+								init: Option::Some(box Expr::Lit(Lit::Num(Number { value: 1.0, .. }))),
+								..
+							}] if ident_eq!(for_test_left, for_index) && ident_eq!(for_update_arg, for_index) => match &mut for_stmts[..] {
+								[Stmt::Decl(Decl::Var(box VarDecl { decls: for_body_decls, .. })), Stmt::If(IfStmt {
+									test: box Expr::Bin(BinExpr {
+										op: op!("=="),
+										left: box Expr::Unary(UnaryExpr {
+											op: op!("typeof"),
+											arg: stmt_1_left_right_arg, // Object.getOwnPropertySymbols
 											..
 										}),
+										right: box Expr::Lit(Lit::Str(Str { value: stmt_1_left_left, .. })), // "function"
 										..
 									}),
-									right: box Expr::Lit(Lit::Str(Str { value: stmt_1_left_left, .. })), // "function"
-									..
-								}),
-								cons: box Stmt::Expr(ExprStmt {
-									expr: opt_paren!(
-										box Expr::Assign(AssignExpr {
-											op: op!("="),
-											left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: stmt_1_right_expr_left, .. })), // ownKeys
-											right: box Expr::Call(CallExpr {
-												callee: Callee::Expr(box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(stmt_1_right_expr_right_callee_obj),       // ownKeys
-													prop: MemberProp::Ident(Ident { sym: js_word!("concat"), .. }), // concat
+									cons: box Stmt::Expr(ExprStmt {
+										expr: opt_paren!(
+											box Expr::Assign(AssignExpr {
+												op: op!("="),
+												left: AssignTarget::Simple(SimpleAssignTarget::Ident(BindingIdent { id: stmt_1_right_expr_left, .. })), // ownKeys
+												right: box Expr::Call(CallExpr {
+													callee: Callee::Expr(box Expr::Member(MemberExpr {
+														obj: box Expr::Ident(stmt_1_right_expr_right_callee_obj),     // ownKeys
+														prop: MemberProp::Ident(stmt_1_right_expr_right_callee_prop), // concat
+														..
+													})),
+													args: stmt_1_right_expr_args,
 													..
-												})),
-												args: stmt_1_right_expr_args,
+												}),
 												..
-											}),
-											..
-										})
-									),
-									..
-								}),
-								..
-							}), Stmt::Expr(ExprStmt {
-								expr: box Expr::Call(CallExpr {
-									callee: Callee::Expr(box Expr::Member(MemberExpr {
-										obj: box Expr::Ident(stmt_2_expr_callee_obj),     // ownKeys
-										prop: MemberProp::Ident(stmt_2_expr_callee_prop), // forEach
+											})
+										),
 										..
-									})),
-									args: stmt_2_expr_args,
+									}),
 									..
-								}),
-								..
-							})] if word_eq!(stmt_1_left_left, "function") && ident_eq!(stmt_1_left_right_arg_prop, "getOwnPropertySymbols") && ident_eq!(stmt_2_expr_callee_prop, "forEach") => {
-								//--
-								return self.obj_spread_cont(
-									fn_name,
-									param_target,
-									for_body_decls,
-									stmt_1_right_expr_left,
-									stmt_1_right_expr_right_callee_obj,
-									stmt_2_expr_callee_obj,
-									for_index,
-									stmt_1_right_expr_args,
-									stmt_2_expr_args,
-								);
-							}
+								}), Stmt::Expr(ExprStmt {
+									expr: box Expr::Call(CallExpr {
+										callee: Callee::Expr(box Expr::Member(MemberExpr {
+											obj: box Expr::Ident(stmt_2_expr_callee_obj),     // ownKeys
+											prop: MemberProp::Ident(stmt_2_expr_callee_prop), // forEach
+											..
+										})),
+										args: stmt_2_expr_args,
+										..
+									}),
+									..
+								})]
+									if word_eq!(stmt_1_left_left, "function") && is_obj_prop(stmt_1_left_right_arg, "getOwnPropertySymbols") && ident_eq!(stmt_1_right_expr_right_callee_prop, "concat") && ident_eq!(stmt_2_expr_callee_prop, "forEach") =>
+								{
+									//--
+									return self.obj_spread_cont(
+										fn_name,
+										param_target,
+										for_body_decls,
+										stmt_1_right_expr_left,
+										stmt_1_right_expr_right_callee_obj,
+										stmt_2_expr_callee_obj,
+										for_index,
+										stmt_1_right_expr_args,
+										stmt_2_expr_args,
+									);
+								}
+								_ => false,
+							},
 							_ => false,
-						},
-						_ => false,
-					},
+						}
+					}
 					_ => false,
 				},
 				_ => false,
@@ -151,9 +152,9 @@ impl TransformWebpackVisitor {
 					test: box Expr::Bin(BinExpr {
 						op: op!("!="),
 						left: box Expr::Member(MemberExpr {
-							obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }), // arguments
+							obj: box Expr::Ident(local_var_0_init_test_left_obj), // arguments
 							prop: MemberProp::Computed(ComputedPropName {
-								expr: box Expr::Ident(local_var_0_init_test_right), // index
+								expr: box Expr::Ident(local_var_0_init_test_left_pop), // index
 								..
 							}),
 							..
@@ -162,9 +163,9 @@ impl TransformWebpackVisitor {
 						..
 					}),
 					cons: box Expr::Member(MemberExpr {
-						obj: box Expr::Ident(Ident { sym: js_word!("arguments"), .. }), // arguments
+						obj: box Expr::Ident(local_var_0_init_cons_obj), // arguments
 						prop: MemberProp::Computed(ComputedPropName {
-							expr: box Expr::Ident(local_var_0_init_cons), // index
+							expr: box Expr::Ident(local_var_0_init_cons_prop), // index
 							..
 						}),
 						..
@@ -176,89 +177,87 @@ impl TransformWebpackVisitor {
 			}, VarDeclarator {
 				name: Pat::Ident(own_keys_var),
 				init: Option::Some(box Expr::Call(CallExpr {
-					callee: Callee::Expr(box Expr::Member(MemberExpr {
-						obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }), // Object
-						prop: MemberProp::Ident(local_var_0_init_prop),              // keys
-						..
-					})),
+					callee: Callee::Expr(local_var_0_init),
 					args: local_var_0_args,
 					..
 				})),
 				..
-			}] if ident_eq!(stmt_1_right_expr_left, own_keys_var) && ident_eq!(stmt_1_right_expr_right_callee_obj, own_keys_var) && ident_eq!(stmt_2_expr_callee_obj, own_keys_var) && ident_eq!(local_var_0_init_test_right, for_index) && ident_eq!(local_var_0_init_cons, for_index) && local_var_0_init_props.len() == 0 && ident_eq!(local_var_0_init_prop, "keys") => match &mut local_var_0_args[..] {
-				[ExprOrSpread {
-					expr: box Expr::Ident(local_var_0_arg_0), // source
-					spread: Option::None,
-				}] if ident_eq!(local_var_0_arg_0, source_var) => match &mut stmt_1_right_expr_args[..] {
+			}] if ident_eq!(stmt_1_right_expr_left, own_keys_var) && ident_eq!(stmt_1_right_expr_right_callee_obj, own_keys_var) && ident_eq!(stmt_2_expr_callee_obj, own_keys_var) && ident_eq!(local_var_0_init_test_left_obj, "arguments") && ident_eq!(local_var_0_init_test_left_pop, for_index) && ident_eq!(local_var_0_init_cons_obj, "arguments") &&  ident_eq!(local_var_0_init_cons_prop, for_index) && local_var_0_init_props.len() == 0 && is_obj_prop(local_var_0_init, "keys") => {
+				match &mut local_var_0_args[..] {
 					[ExprOrSpread {
-						expr: box Expr::Call(CallExpr {
-							callee: Callee::Expr(box Expr::Member(MemberExpr {
-								obj: box Expr::Call(CallExpr {
-									callee: Callee::Expr(box Expr::Member(MemberExpr {
-										obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }),              // Object
-										prop: MemberProp::Ident(stmt_1_right_expr_args_0_callee_obj_callee_prop), // getOwnPropertySymbols
-										..
-									})),
-									args: stmt_1_right_expr_args_0_callee_obj_args,
-									..
-								}),
-								prop: MemberProp::Ident(Ident { sym: js_word!("filter"), .. }), // filter
-								..
-							})),
-							args: stmt_1_right_expr_args_0_args,
-							..
-						}),
+						expr: box Expr::Ident(local_var_0_arg_0), // source
 						spread: Option::None,
-					}] if ident_eq!(stmt_1_right_expr_args_0_callee_obj_callee_prop, "getOwnPropertySymbols") => match &mut stmt_1_right_expr_args_0_callee_obj_args[..] {
+					}] if ident_eq!(local_var_0_arg_0, source_var) => match &mut stmt_1_right_expr_args[..] {
 						[ExprOrSpread {
-							expr: box Expr::Ident(stmt_1_right_expr_args_0_callee_obj_args_0), // source
-							spread: Option::None,
-						}] if ident_eq!(stmt_1_right_expr_args_0_callee_obj_args_0, source_var) => match &mut stmt_1_right_expr_args_0_args[..] {
-							[ExprOrSpread {
-								expr: opt_paren!(
-									box Expr::Fn(FnExpr {
-										ident: Option::None,
-										function: box Function {
-											params: cb_0_params,
-											body: Option::Some(BlockStmt { stmts: cb_0_stmts, .. }),
-											..
-										},
-									})
-								),
-								spread: Option::None,
-							}] => match &mut cb_0_params[..] {
-								[Param { pat: Pat::Ident(cb_0_param_sym), .. }] => match &mut cb_0_stmts[..] {
-									[Stmt::Return(ReturnStmt {
-										arg: Option::Some(box Expr::Member(MemberExpr {
-											obj: box Expr::Call(CallExpr {
-												callee: Callee::Expr(box Expr::Member(MemberExpr {
-													obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }), // Object
-													prop: MemberProp::Ident(cb_0_stmt_0_arg_obj_callee_prop),    // getOwnPropertyDescriptor
-													..
-												})),
-												args: cb_0_stmt_0_arg_obj_args,
-												..
-											}),
-											prop: MemberProp::Ident(cb_0_stmt_0_arg_prop), // enumerable
-											..
-										})),
+							expr: box Expr::Call(CallExpr {
+								callee: Callee::Expr(box Expr::Member(MemberExpr {
+									obj: box Expr::Call(CallExpr {
+										callee: Callee::Expr(stmt_1_right_expr_args_0_callee_obj_callee), // Object.getOwnPropertySymbols
+										args: stmt_1_right_expr_args_0_callee_obj_args,
 										..
-									})] if ident_eq!(cb_0_stmt_0_arg_obj_callee_prop, "getOwnPropertyDescriptor") && ident_eq!(cb_0_stmt_0_arg_prop, "enumerable") => {
-										// --
-										return self.obj_spread_cont2(fn_name, param_target, for_index, source_var, own_keys_var, cb_0_param_sym, cb_0_stmt_0_arg_obj_args, stmt_2_expr_args);
+									}),
+									prop: MemberProp::Ident(stmt_1_right_expr_args_0_callee_obj_prop), // filter
+									..
+								})),
+								args: stmt_1_right_expr_args_0_args,
+								..
+							}),
+							spread: Option::None,
+						}] if is_obj_prop(stmt_1_right_expr_args_0_callee_obj_callee, "getOwnPropertySymbols") && ident_eq!(stmt_1_right_expr_args_0_callee_obj_prop, "filter") => {
+							match &mut stmt_1_right_expr_args_0_callee_obj_args[..] {
+								[ExprOrSpread {
+									expr: box Expr::Ident(stmt_1_right_expr_args_0_callee_obj_args_0), // source
+									spread: Option::None,
+								}] if ident_eq!(stmt_1_right_expr_args_0_callee_obj_args_0, source_var) => {
+									match &mut stmt_1_right_expr_args_0_args[..] {
+										[ExprOrSpread {
+											expr: opt_paren!(
+												box Expr::Fn(FnExpr {
+													ident: Option::None,
+													function: box Function {
+														params: cb_0_params,
+														body: Option::Some(BlockStmt { stmts: cb_0_stmts, .. }),
+														..
+													},
+												})
+											),
+											spread: Option::None,
+										}] => match &mut cb_0_params[..] {
+											[Param { pat: Pat::Ident(cb_0_param_sym), .. }] => {
+												match &mut cb_0_stmts[..] {
+													[Stmt::Return(ReturnStmt {
+														arg: Option::Some(box Expr::Member(MemberExpr {
+															obj: box Expr::Call(CallExpr {
+																callee: Callee::Expr(cb_0_stmt_0_arg_obj_callee),
+																args: cb_0_stmt_0_arg_obj_args,
+																..
+															}),
+															prop: MemberProp::Ident(cb_0_stmt_0_arg_prop), // enumerable
+															..
+														})),
+														..
+													})]
+														if is_obj_prop(cb_0_stmt_0_arg_obj_callee, "getOwnPropertyDescriptor") && ident_eq!(cb_0_stmt_0_arg_prop, "enumerable") =>
+													{
+														// --
+														return self.obj_spread_cont2(fn_name, param_target, for_index, source_var, own_keys_var, cb_0_param_sym, cb_0_stmt_0_arg_obj_args, stmt_2_expr_args);
+													}
+													_ => false,
+												}
+											}
+											_ => false,
+										},
+										_ => false,
 									}
-									_ => false,
-								},
+								}
 								_ => false,
-							},
-							_ => false,
-						},
+							}
+						}
 						_ => false,
 					},
 					_ => false,
-				},
-				_ => false,
-			},
+				}
+			}
 			_ => false,
 		}
 	}

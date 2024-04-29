@@ -1,5 +1,5 @@
 use crate::{add_to_rename_self, ident_eq, module_test, word_eq, TransformWebpackVisitor};
-use swc_core::ecma::{ast::*, atoms::js_word};
+use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_classCallCheck";
 const PARAM_0: &str = "instance";
@@ -40,25 +40,29 @@ impl TransformWebpackVisitor {
 						}),
 						cons: box Stmt::Throw(ThrowStmt {
 							arg: box Expr::New(NewExpr {
-								callee: box Expr::Ident(Ident { sym: js_word!("TypeError"), .. }),
+								callee: box Expr::Ident(type_error),
 								args: Some(args),
 								..
 							}),
 							..
 						}),
 						..
-					})] if ident_eq!(left, instance_param) && ident_eq!(right, constructor_param) => match &mut args[..] {
-						[ExprOrSpread {
-							expr: box Expr::Lit(Lit::Str(Str { value, .. })),
-							spread: Option::None,
-						}] if word_eq!(value, "Cannot call a class as a function") => {
-							add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME, true);
-							add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0, true);
-							add_to_rename_self!(self, "_classCallCheck-param1", constructor_param, PARAM_1, true);
-							return true;
+					})]
+						if ident_eq!(left, instance_param) && ident_eq!(right, constructor_param) && ident_eq!(type_error, "TypeError") =>
+					{
+						match &mut args[..] {
+							[ExprOrSpread {
+								expr: box Expr::Lit(Lit::Str(Str { value, .. })),
+								spread: Option::None,
+							}] if word_eq!(value, "Cannot call a class as a function") => {
+								add_to_rename_self!(self, "_classCallCheck", fn_name, FN_NAME, true);
+								add_to_rename_self!(self, "_classCallCheck-param0", instance_param, PARAM_0, true);
+								add_to_rename_self!(self, "_classCallCheck-param1", constructor_param, PARAM_1, true);
+								return true;
+							}
+							_ => false,
 						}
-						_ => false,
-					},
+					}
 					_ => false,
 				},
 				_ => false,

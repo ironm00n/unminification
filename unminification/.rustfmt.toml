@@ -1,8 +1,12 @@
+tab_spaces = 2
 hard_tabs = true
 
 unstable_features = true
 
-max_width = 1000
+max_width = 10000
+use_small_heuristics="Off"
+
+
 fn_call_width = 120
 attr_fn_like_width = 140
 # ----------------------------

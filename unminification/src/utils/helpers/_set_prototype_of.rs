@@ -1,5 +1,5 @@
 use crate::{add_to_rename_self, ident_eq, module_test, TransformWebpackVisitor};
-use swc_core::ecma::{ast::*, atoms::js_word};
+use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_setPrototypeOf";
 const PARAM_0: &str = "obj";
@@ -31,12 +31,12 @@ impl TransformWebpackVisitor {
 					[Stmt::Expr(ExprStmt {
 						expr: box Expr::Assign(AssignExpr {
 							op: op!("="),
-							left: PatOrExpr::Pat(box Pat::Ident(assign_ident)),
+							left: AssignTarget::Simple(SimpleAssignTarget::Ident(assign_ident)),
 							right: box Expr::Bin(BinExpr {
 								op: op!("||"),
 								left: box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(Ident { sym: js_word!("Object"), .. }),
-									prop: MemberProp::Ident(obj_set_proto),
+									obj: box Expr::Ident(assign_right_left_obj),
+									prop: MemberProp::Ident(assign_right_left_obj_prop),
 									..
 								}),
 								right: box Expr::Fn(FnExpr {
@@ -62,44 +62,50 @@ impl TransformWebpackVisitor {
 							..,
 						)),
 						..
-					})] if ident_eq!(obj_set_proto, "setPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) => match &mut call_args[..] {
-						[ExprOrSpread {
-							expr: box Expr::Ident(ret_obj_param),
-							spread: Option::None,
-						}, ExprOrSpread {
-							expr: box Expr::Ident(ret_proto_param),
-							spread: Option::None,
-						}] if ident_eq!(ret_obj_param, obj_param) && ident_eq!(ret_proto_param, proto_param) => match &mut inner_params[..] {
-							[Param { pat: Pat::Ident(inner_obj), .. }, Param { pat: Pat::Ident(inner_proto), .. }] => match &mut inner_body[..] {
-								[Stmt::Expr(ExprStmt {
-									expr: box Expr::Assign(AssignExpr {
-										op: op!("="),
-										left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
-											obj: box Expr::Ident(obj),
-											prop: MemberProp::Ident(obj_prop_proto),
+					})]
+						if ident_eq!(assign_right_left_obj, "Object") && ident_eq!(assign_right_left_obj_prop, "setPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) =>
+					{
+						match &mut call_args[..] {
+							[ExprOrSpread {
+								expr: box Expr::Ident(ret_obj_param),
+								spread: Option::None,
+							}, ExprOrSpread {
+								expr: box Expr::Ident(ret_proto_param),
+								spread: Option::None,
+							}] if ident_eq!(ret_obj_param, obj_param) && ident_eq!(ret_proto_param, proto_param) => match &mut inner_params[..] {
+								[Param { pat: Pat::Ident(inner_obj), .. }, Param { pat: Pat::Ident(inner_proto), .. }] => match &mut inner_body[..] {
+									[Stmt::Expr(ExprStmt {
+										expr: box Expr::Assign(AssignExpr {
+											op: op!("="),
+											left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
+												obj: box Expr::Ident(obj),
+												prop: MemberProp::Ident(obj_prop_proto),
+												..
+											})),
+											right: box Expr::Ident(proto_assign),
 											..
-										}))),
-										right: box Expr::Ident(proto_assign),
+										}),
 										..
-									}),
-									..
-								}), Stmt::Return(ReturnStmt {
-									arg: Option::Some(box Expr::Ident(inner_ret)),
-									..
-								})] if ident_eq!(obj, inner_obj) && ident_eq!(obj_prop_proto, "__proto__") && ident_eq!(proto_assign, inner_proto) && ident_eq!(inner_ret, inner_obj) => {
-									add_to_rename_self!(self, "_setPrototypeOf", fn_name, FN_NAME, true);
-									add_to_rename_self!(self, "_setPrototypeOf-param0", obj_param, PARAM_0, true);
-									add_to_rename_self!(self, "_setPrototypeOf-param1", proto_param, PARAM_1, true);
-									add_to_rename_self!(self, "_setPrototypeOf-inner-param0", inner_obj, INNER_PARAM_0, true);
-									add_to_rename_self!(self, "_setPrototypeOf-inner-param1", inner_proto, INNER_PARAM_1, true);
-									return true;
-								}
+									}), Stmt::Return(ReturnStmt {
+										arg: Option::Some(box Expr::Ident(inner_ret)),
+										..
+									})]
+										if ident_eq!(obj, inner_obj) && ident_eq!(obj_prop_proto, "__proto__") && ident_eq!(proto_assign, inner_proto) && ident_eq!(inner_ret, inner_obj) =>
+									{
+										add_to_rename_self!(self, "_setPrototypeOf", fn_name, FN_NAME, true);
+										add_to_rename_self!(self, "_setPrototypeOf-param0", obj_param, PARAM_0, true);
+										add_to_rename_self!(self, "_setPrototypeOf-param1", proto_param, PARAM_1, true);
+										add_to_rename_self!(self, "_setPrototypeOf-inner-param0", inner_obj, INNER_PARAM_0, true);
+										add_to_rename_self!(self, "_setPrototypeOf-inner-param1", inner_proto, INNER_PARAM_1, true);
+										return true;
+									}
+									_ => false,
+								},
 								_ => false,
 							},
 							_ => false,
-						},
-						_ => false,
-					},
+						}
+					}
 					_ => false,
 				},
 				_ => false,

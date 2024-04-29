@@ -1,4 +1,4 @@
-use crate::{effective_literals, equality_ops, opt_parens, relational_ops, transform_test, TransformVisitor};
+use crate::{equality_ops, opt_parens, relational_ops, transform_test, utils::is_effective_literal, TransformVisitor};
 use swc_core::{common::DUMMY_SP, ecma::ast::*};
 
 /// puts the stmt in a block stmt if it is a sequence expr
@@ -140,11 +140,11 @@ impl TransformVisitor {
 	pub fn restore_bin_constants(&mut self, expr: &mut Expr) {
 		match expr {
 			Expr::Bin(BinExpr {
-				left: left @ box effective_literals!(),
+				left,
 				op: op @ (equality_ops!() | relational_ops!()),
 				right,
 				..
-			}) => {
+			}) if is_effective_literal(&left) => {
 				*expr = Expr::Bin(BinExpr {
 					left: right.clone(),
 					op: match op {

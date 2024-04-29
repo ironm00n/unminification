@@ -87,7 +87,7 @@ impl VisitMut for TransformVisitor {
 
 	fn visit_mut_function(&mut self, func: &mut Function) {
 		self.default_params(func);
-		
+
 		func.visit_mut_children_with(self);
 	}
 }

@@ -2,7 +2,10 @@ use crate::{opt_paren, TransformVisitor, TransformWebpackVisitor};
 use std::sync::Mutex;
 use swc_core::{
 	common::collections::AHashMap,
-	ecma::{ast::*, visit::VisitMutWith},
+	ecma::{
+		ast::*,
+		visit::{VisitMut, VisitMutWith},
+	},
 };
 use swc_ecma_transforms_base::{hygiene::Config, rename::renamer};
 
@@ -27,11 +30,11 @@ impl TransformVisitor {
 							obj: box Expr::Paren(ParenExpr {
 								expr: box Expr::Assign(AssignExpr {
 									op: op!("="),
-									left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+									left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
 										obj: box Expr::This(_),
 										prop: MemberProp::Ident(Ident { sym: ref sym1, .. }),
 										..
-									}))),
+									})),
 									right: box Expr::Bin(BinExpr {
 										op: op!("||"),
 										left: box Expr::Member(MemberExpr {
@@ -55,7 +58,9 @@ impl TransformVisitor {
 					..,
 				),
 				..
-			})) if &*sym1 == "webpackChunkdiscord_app" && &*sym2 == "webpackChunkdiscord_app" && &*sym3 == "push" => {
+			}))
+				if &*sym1 == "webpackChunkdiscord_app" && &*sym2 == "webpackChunkdiscord_app" && &*sym3 == "push" =>
+			{
 				if args.len() != 1 {
 					println!("Too many arguments, received {} but only expected 1", args.len());
 					return;
@@ -112,24 +117,28 @@ impl TransformVisitor {
 					..
 				}),
 				..
-			})) if top_call_args.len() == 0 && outer_func_params.len() == 0 => match &mut outer_body_stmts[..] {
-				[Stmt::Decl(Decl::Var(box VarDecl { decls: var_decls, .. })), ..] => {
-					for decl in var_decls {
-						match decl {
-							VarDeclarator {
-								init: Some(box Expr::Object(ref mut obj)),
-								..
-							} if obj.props.len() != 0 => {
-								self.module_object_lit(obj);
+			}))
+				if top_call_args.len() == 0 && outer_func_params.len() == 0 =>
+			{
+				match &mut outer_body_stmts[..] {
+					[Stmt::Decl(Decl::Var(box VarDecl { decls: var_decls, .. })), ..] => {
+						for decl in var_decls {
+							match decl {
+								VarDeclarator {
+									init: Some(box Expr::Object(ref mut obj)),
+									..
+								} if obj.props.len() != 0 => {
+									self.module_object_lit(obj);
 
-								break;
+									break;
+								}
+								_ => {}
 							}
-							_ => {}
 						}
 					}
+					_ => {}
 				}
-				_ => {}
-			},
+			}
 
 			_ => {}
 		}
@@ -193,16 +202,20 @@ impl TransformVisitor {
 					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[2].to_owned(), ARG_2.into());
 				}
 
-				fn_expr.visit_mut_with(&mut renamer(
-					Config {
-						keep_class_names: false,
-						ignore_eval: false,
-						safari_10: false,
-						..Default::default()
-					},
-					visitor,
-				));
+				fn_expr.visit_mut_with(&mut make_renamer(visitor))
 			}
 		}
 	}
+}
+
+fn make_renamer(visitor: TransformWebpackVisitor) -> impl VisitMut {
+	renamer(
+		Config {
+			keep_class_names: false,
+			ignore_eval: false,
+			// safari_10: false,
+			..Default::default()
+		},
+		visitor,
+	)
 }

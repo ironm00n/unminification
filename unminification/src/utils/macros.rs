@@ -87,19 +87,6 @@ macro_rules! is_false {
 }
 
 #[macro_export]
-/// matches `undefined` or `void 0`
-macro_rules! is_undefined {
-	() => {
-		Expr::Ident(Ident { sym: swc_core::ecma::atoms::js_word!("undefined"), .. })
-		| Expr::Unary(UnaryExpr {
-			op: op!("void"),
-			arg: box Expr::Lit(Lit::Num(Number { value: 0.0, .. })),
-			..
-		})
-	};
-}
-
-#[macro_export]
 /// `==`, `!=`, `===`, `!==`
 macro_rules! equality_ops {
 	() => {
@@ -112,28 +99,6 @@ macro_rules! equality_ops {
 macro_rules! relational_ops {
 	() => {
 		op!(">") | op!(">=") | op!("<") | op!("<=")
-	};
-}
-
-#[macro_export]
-/// Literals or `undefined`, `Infinity`, `NaN`, or constants from `Number` and `Math`
-macro_rules! effective_literals {
-	() => {
-		Expr::Lit(..)
-		| Expr::Unary(UnaryExpr {
-			op: op!(unary, "-"),
-			arg: box Expr::Lit(Lit::BigInt(..) | Lit::Num(..)),
-			..
-		})
-		| Expr::Ident(Ident {
-			sym: swc_core::ecma::atoms::js_word!("undefined") | swc_core::ecma::atoms::js_word!("Infinity") | swc_core::ecma::atoms::js_word!("NaN"),
-			..
-		})
-		| Expr::Member(MemberExpr {
-			obj: box Expr::Ident(Ident { sym: swc_core::ecma::atoms::js_word!("Number") | swc_core::ecma::atoms::js_word!("Math"), .. }),
-			prop: MemberProp::Ident(..),
-			..
-		})
 	};
 }
 

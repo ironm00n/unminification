@@ -16,11 +16,11 @@ impl TransformVisitor {
 				arg: box Expr::Lit(Lit::Num(Number { value, .. })),
 				..
 			}) if *value == JS_MAX_SAFE_INTEGER => {
-				*expr = Box::into_inner(member_expr!(DUMMY_SP, Number.MIN_SAFE_INTEGER));
+				*expr = Expr::Member(member_expr!(DUMMY_SP, Number.MIN_SAFE_INTEGER));
 			}
 
 			Expr::Lit(Lit::Num(Number { value, .. })) if *value == JS_MAX_SAFE_INTEGER => {
-				*expr = Box::into_inner(member_expr!(DUMMY_SP, Number.MAX_SAFE_INTEGER));
+				*expr = Expr::Member(member_expr!(DUMMY_SP, Number.MAX_SAFE_INTEGER));
 			}
 
 			_ => {}

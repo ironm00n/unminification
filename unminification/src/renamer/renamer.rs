@@ -1,13 +1,14 @@
 // todo: refactor, consolidate with helpers, etc.
 
 use crate::{add_to_rename_self, ident_eq, renamer::TransformWebpackVisitor, utils::map_module_name::map_module_name};
-use swc_core::ecma::{
+use swc_core::{atoms::{js_word, JsWord}, ecma::{
 	ast::*,
-	atoms::{js_word, JsWord},
-	visit::{noop_visit_mut_type, VisitMut, VisitMutWith},
-};
+	visit::{noop_visit_mut_type, VisitMutWith},
+}};
 
-impl VisitMut for TransformWebpackVisitor {
+// impl Fold for TransformWebpackVisitor {}
+
+impl swc_ecma_visit::VisitMut for TransformWebpackVisitor {
 	noop_visit_mut_type!();
 
 	fn visit_mut_expr(&mut self, e: &mut Expr) {
@@ -23,11 +24,11 @@ impl VisitMut for TransformWebpackVisitor {
 			// `exports.SuperCoolExport = a` -> `exports.SuperCoolExport = SuperCoolExport`
 			Expr::Assign(AssignExpr {
 				op: op!("="),
-				left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+				left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
 					obj: box Expr::Ident(Ident { sym: ref sym_exports, .. }),
 					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
 					..
-				}))),
+				})),
 				right: box Expr::Ident(ref assigned @ Ident { .. }),
 				..
 			}) if self.ids.lock().unwrap().len() > 1 && sym_exports.to_string() == self.ids.lock().unwrap()[1].0.to_string() && assigned.sym != js_word!("undefined") => {
@@ -37,11 +38,11 @@ impl VisitMut for TransformWebpackVisitor {
 			// `a.displayName = "SuperCoolComponent"` -> `SuperCoolComponent.displayName = "SuperCoolComponent"`
 			Expr::Assign(AssignExpr {
 				op: op!("="),
-				left: PatOrExpr::Pat(box Pat::Expr(box Expr::Member(MemberExpr {
+				left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
 					obj: box Expr::Ident(ref component @ Ident { .. }),
 					prop: MemberProp::Ident(Ident { sym: ref sym_prop_name, .. }),
 					..
-				}))),
+				})),
 				right: box Expr::Lit(Lit::Str(Str { value: ref display_name, .. })),
 				..
 			}) if sym_prop_name.to_string() == "displayName" && !display_name.to_string().contains(' ') && !display_name.to_string().contains('.') => {
@@ -52,7 +53,7 @@ impl VisitMut for TransformWebpackVisitor {
 			// `t = a.key` -> `key = a.key`
 			Expr::Assign(AssignExpr {
 				op: op!("="),
-				left: PatOrExpr::Pat(box Pat::Ident(BindingIdent { id: ref to_rename, .. })),
+				left: AssignTarget::Simple(SimpleAssignTarget::Ident(BindingIdent { id: ref to_rename, .. })),
 				right: box Expr::Member(MemberExpr {
 					/* box Expr::Member(_) | */
 					obj: box Expr::Ident(_) | box Expr::This(_),
