@@ -85,6 +85,7 @@ pub fn is_obj(expr: &Box<Expr>) -> bool {
 	matches!(expr, box Expr::Ident(obj) if ident_eq!(obj, "Object"))
 }
 
+#[inline]
 /// determines if the expression is `undefined` or `void 0`
 pub fn is_undefined(expr: &Box<Expr>) -> bool {
 	match expr {
@@ -98,6 +99,7 @@ pub fn is_undefined(expr: &Box<Expr>) -> bool {
 	}
 }
 
+#[inline]
 /// Literals or `undefined`, `Infinity`, `NaN`, or constants from `Number` and `Math`
 pub fn is_effective_literal(expr: &Box<Expr>) -> bool {
 	match expr {
@@ -107,7 +109,7 @@ pub fn is_effective_literal(expr: &Box<Expr>) -> bool {
 			arg: box Expr::Lit(Lit::BigInt(..) | Lit::Num(..)),
 			..
 		}) => true,
-		box Expr::Ident(ident) => ident_eq!(ident, "undefined") || ident_eq!(ident, "Infinity") || ident_eq!(ident, "NaN"),
+		box Expr::Ident(ident) => is_effective_literal_ident(&ident),
 		box Expr::Member(MemberExpr {
 			obj: box Expr::Ident(obj_ident),
 			prop: MemberProp::Ident(..),
@@ -115,4 +117,9 @@ pub fn is_effective_literal(expr: &Box<Expr>) -> bool {
 		}) => ident_eq!(obj_ident, "Number") || ident_eq!(obj_ident, "Math"),
 		_ => false,
 	}
+}
+
+#[inline]
+pub fn is_effective_literal_ident(ident: &Ident) -> bool {
+	return ident_eq!(ident, "undefined") || ident_eq!(ident, "Infinity") || ident_eq!(ident, "NaN")
 }

@@ -1,53 +1,363 @@
-// [ '605644', 143 ],
-// [ '724210', 138 ],
-// [ '945330', 134 ],
-// [ '568734', 129 ],
-// [ '679653', 128 ],
-// [ '95410', 127 ],
-// [ '605250', 125 ],
-// [ '282109', 124 ],
-// [ '748820', 124 ],
-// [ '50885', 123 ],
-// [ '162771', 121 ],
-// [ '926622', 121 ],
-// [ '843455', 120 ],
-// [ '592407', 114 ],
-// [ '316693', 112 ],
-// [ '233069', 111 ],
-// [ '991170', 110 ],
-// [ '551042', 109 ],
-// [ '397336', 108 ],
-// [ '800762', 106 ],
-// [ '798609', 104 ],
-// [ '301165', 102 ],
-// [ '28797', 100 ],
-// [ '90301', 100 ],
-// [ '477657', 100 ],
-// [ '597349', 100 ],
-// [ '652153', 100 ],
-// [ '667536', 100 ],
-// [ '690341', 100 ],
-// [ '811875', 100 ],
-// [ '817884', 100 ],
-// [ '448993', 97 ],
-// [ '759843', 97 ],
-// [ '79112', 96 ],
-// [ '994428', 96 ],
-// [ '117338', 95 ],
-// [ '353927', 95 ],
-// [ '311790', 94 ],
-// [ '841098', 94 ],
-// [ '851387', 91 ],
-// [ '862337', 91 ],
-// [ '299039', 90 ],
-// [ '471671', 90 ],
-// [ '660478', 90 ],
-// [ '843762', 88 ],
-// [ '374363', 85 ],
-
 pub fn map_module_name(mod_num: &str) -> Option<&str> {
 	match mod_num {
-		// ordered by usage as of 12/5/23
+		// ordered by usage as of 4/28/24
+		"470079" => Some("React"),                   // 5813 - npm:react
+		"735250" => Some("jsx_runtime"),             // 5099
+		"689938" => Some("Internationalization"),    // 3093
+		"981631" => Some("Constants"),               // 3071
+		"481060" => Some("Components"),              // 3062
+		"47120" => None,                             // 2824 [side-effect only]
+		"442837" => Some("$StoreAndDispatch"),       // 2375
+		"120356" => Some("classnames"),              // 1605 - npm:classnames
+		"570140" => Some("DispatcherInstance"),      // 1069
+		"594174" => Some("UserStore"),               // 801
+		"653041" => None,                            // 655 -- not sure yet
+		"626135" => Some("Analytics"),               // 654
+		"430824" => Some("GuildStore"),              // 653
+		"592125" => None,                            // 616
+		"692547" => None,                            // 579
+		"392711" => None,                            // 568
+		"325767" => None,                            // 518
+		"960259" => None,                            // 418
+		"496675" => None,                            // 411
+		"314897" => None,                            // 398
+		"411104" => None,                            // 383
+		"512722" => None,                            // 383
+		"331595" => None,                            // 376
+		"544891" => None,                            // 328
+		"906732" => None,                            // 316
+		"913527" => None,                            // 314
+		"818083" => None,                            // 309
+		"474936" => None,                            // 294
+		"285952" => None,                            // 290
+		"399606" => None,                            // 278
+		"709054" => None,                            // 261
+		"607070" => Some("AccessibilityStore"),      // 255
+		"100527" => None,                            // 251
+		"358085" => None,                            // 251
+		"239091" => None,                            // 229
+		"74538" => None,                             // 223
+		"153124" => None,                            // 222
+		"944486" => None,                            // 221
+		"823379" => None,                            // 206
+		"271383" => None,                            // 201
+		"63063" => None,                             // 197
+		"703656" => None,                            // 195
+		"724458" => None,                            // 193
+		"695346" => None,                            // 186
+		"367907" => None,                            // 179
+		"699516" => None,                            // 179
+		"70956" => None,                             // 176
+		"524437" => None,                            // 166
+		"780384" => None,                            // 161
+		"51144" => None,                             // 157
+		"131951" => Some("MediaEngineStore"),        // 152
+		"768581" => None,                            // 147
+		"789020" => None,                            // 145
+		"306872" => None,                            // 143
+		"585483" => None,                            // 142
+		"465670" => None,                            // 138
+		"757143" => None,                            // 138
+		"984933" => None,                            // 132
+		"914010" => None,                            // 128
+		"131704" => None,                            // 126
+		"231338" => None,                            // 126
+		"998502" => None,                            // 124
+		"933557" => None,                            // 123
+		"513715" => None,                            // 122
+		"710845" => None,                            // 122
+		"979651" => None,                            // 122
+		"410030" => None,                            // 121
+		"611273" => None,                            // 120
+		"176505" => None,                            // 118
+		"434404" => None,                            // 118
+		"630388" => None,                            // 115
+		"433517" => None,                            // 112
+		"9156" => None,                              // 106
+		"149765" => None,                            // 103
+		"990547" => None,                            // 101
+		"700785" => None,                            // 100
+		"921944" => None,                            // 100
+		"230711" => None,                            // 99
+		"648238" => None,                            // 98
+		"846519" => None,                            // 98
+		"911969" => None,                            // 98
+		"67867" => None,                             // 95
+		"65154" => None,                             // 93
+		"26290" => None,                             // 92
+		"153832" => None,                            // 92
+		"19780" => None,                             // 88
+		"306680" => None,                            // 88
+		"706454" => None,                            // 86
+		"749210" => None,                            // 86
+		"210887" => Some("ThemeStore"),              // 85
+		"682864" => None,                            // 82
+		"881052" => None,                            // 81
+		"951516" => None,                            // 81
+		"147913" => None,                            // 80
+		"199902" => None,                            // 80
+		"346656" => None,                            // 80
+		"526761" => None,                            // 80
+		"605236" => None,                            // 80
+		"451478" => None,                            // 79
+		"158776" => None,                            // 78
+		"246946" => None,                            // 78
+		"812206" => Some("ApplicationStore"),        // 78
+		"873546" => None,                            // 78
+		"924826" => None,                            // 78
+		"5192" => None,                              // 77
+		"493683" => None,                            // 75
+		"287734" => None,                            // 70
+		"259580" => None,                            // 69
+		"668781" => None,                            // 69
+		"866442" => None,                            // 69
+		"924301" => None,                            // 69
+		"317381" => Some("EmbeddedActivitiesStore"), // 68
+		"375954" => None,                            // 68
+		"904245" => None,                            // 68
+		"40851" => None,                             // 67
+		"581883" => Some("UserSettingsProtoStore"),  // 66
+		"37234" => None,                             // 65
+		"759231" => None,                            // 65
+		"765305" => None,                            // 65
+		"78839" => None,                             // 64
+		"355467" => None,                            // 64
+		"937615" => None,                            // 64
+		"466111" => None,                            // 63
+		"598077" => None,                            // 63
+		"624138" => None,                            // 63
+		"471445" => None,                            // 61
+		"572004" => None,                            // 61
+		"339085" => Some("EmojiStore"),              // 60
+		"594190" => None,                            // 60
+		"78328" => None,                             // 58
+		"216116" => None,                            // 58
+		"610138" => None,                            // 58
+		"815648" => None,                            // 58
+		"509545" => None,                            // 57
+		"528734" => None,                            // 56
+		"652874" => None,                            // 56
+		"748780" => None,                            // 56
+		"999382" => None,                            // 56
+		"598" => None,                               // 55
+		"358221" => None,                            // 55
+		"409813" => None,                            // 55
+		"596454" => None,                            // 55
+		"733860" => None,                            // 55
+		"846027" => None,                            // 55
+		"161581" => None,                            // 54
+		"299206" => None,                            // 53
+		"844303" => None,                            // 53
+		"263704" => None,                            // 52
+		"267642" => None,                            // 51
+		"410575" => None,                            // 51
+		"427679" => None,                            // 51
+		"477690" => None,                            // 51
+		"484459" => None,                            // 51
+		"502568" => None,                            // 51
+		"675478" => None,                            // 50
+		"739566" => Some("MessageAuthorUtils"),      // 50
+		"936940" => None,                            // 50
+		"185923" => None,                            // 49
+		"581031" => None,                            // 49
+		"613828" => None,                            // 49
+		"696202" => None,                            // 49
+		"806519" => None,                            // 49
+		"2052" => None,                              // 48
+		"354848" => None,                            // 48
+		"569545" => None,                            // 47
+		"665906" => None,                            // 47
+		"792125" => None,                            // 47
+		"639119" => None,                            // 46
+		"726542" => None,                            // 46
+		"278074" => None,                            // 45
+		"627341" => None,                            // 45
+		"703558" => Some("DraftStore"),              // 45
+		"771845" => None,                            // 45
+		"246364" => None,                            // 44
+		"374470" => None,                            // 44
+		"433355" => Some("ChannelSectionStore"),     // 44
+		"810090" => None,                            // 44
+		"186901" => None,                            // 43
+		"213609" => None,                            // 43
+		"579806" => None,                            // 43
+		"893776" => None,                            // 43
+		"952265" => None,                            // 43
+		"315314" => None,                            // 42
+		"699581" => None,                            // 42
+		"325008" => None,                            // 41
+		"819570" => None,                            // 41
+		"976644" => None,                            // 41
+		"110924" => None,                            // 40
+		"197115" => None,                            // 40
+		"317770" => None,                            // 40
+		"475179" => None,                            // 40
+		"689118" => None,                            // 40
+		"854698" => None,                            // 40
+		"41776" => None,                             // 39
+		"354459" => None,                            // 39
+		"569471" => None,                            // 39
+		"650774" => None,                            // 39
+		"957578" => None,                            // 39
+		"154921" => None,                            // 38
+		"308083" => None,                            // 38
+
+		"231819" => Some("stripe"),
+
+		"774200" => Some("RecipientRemoveMessageComponent"),
+		"136036" => Some("CallMessageComponent"),
+		"900316" => Some("ChannelNameChangeMessageComponent"),
+		"197409" => Some("InviteButton"),
+
+		"730749" => Some("withAnalyticsContext"),
+		"302901" => Some("Layer"),
+
+		/* __.displayName = "__" */
+		"368387" => Some("GeneratorFunction"),
+		"752540" => Some("QRCodeSvg"),
+		"5461" => Some("QRCode"),
+		"207055" => Some("ConnectedVoiceUser"),
+		"27457" => Some("CallTile"),                 // also has CallTileOverlay
+		"320319" => Some("PerkDiscoverabilityCard"), // also exports PerkCardContent
+		"337033" => Some("HeadingLevelContext"),
+		"470716" => Some("Helmet"), // also exports HelmetProvider, and has HelmetDispatcher
+		"612001" => Some("PressResponderContext"),
+		"682662" => Some("ListItem"),
+		// "231819" => Some("ElementsContext"),
+		// "231819" => Some("CartElementContext"),
+
+		/* _defineProperty(__, "displayName", "__") */
+		"835184" => Some("UpcomingEventNoticesStore"),
+		"974180" => Some("NotificationStore"),
+		"850840" => Some("ApplicationStoreUserSettingsStore"),
+		"441729" => Some("TTSStore"),
+		"896797" => Some("DefaultRouteStore"),
+		"179645" => Some("NewUserStore"),
+		"921227" => Some("ActivityInviteEducationStore"),
+		"438820" => Some("PurchasedItemsFestivityStore"),
+		"71585" => Some("ContentInventoryPersistedStore"),
+		"961675" => Some("ForumChannelAdminOnboardingGuideStore"),
+		"420438" => Some("GuildPromptsStore"),
+		"637271" => Some("GuildOnboardingHomeNavigationStore"),
+		"624617" => Some("UnreadSettingNoticeStore"),
+		"159299" => Some("ThreadMemberListStore"),
+		"979696" => Some("CallChatToastsStore"),
+		"969632" => Some("GuildSettingsOnboardingHomeSettingsStore"),
+		"353398" => Some("GuildSettingsTemplateMetadataStore_"),
+		"997787" => Some("CommandsMigrationStore"),
+		"24933" => Some("ActivityShelfStore"),
+		"115130" => Some("DeveloperActivityShelfStore"),
+		"40455" => Some("SaveableChannelsStore"),
+		"327943" => Some("AppIconPersistedStoreState"),
+		"654455" => Some("ApplicationCommandFrecencyStore"),
+		"213459" => Some("ApplicationCommandIndexStore"),
+		"973001" => Some("MyGuildApplicationsStore"),
+		"822245" => Some("ApplicationFrecencyStore"),
+		"344532" => Some("LoginRequiredActionStore"),
+		"931981" => Some("PTOStore"),
+		"914788" => Some("FamilyCenterStore"),
+		"514361" => Some("ClientThemesBackgroundStore"),
+		"435064" => Some("ClipsStore"),
+		"574709" => Some("CollectiblesPersistedStore"),
+		"19759" => Some("DevToolsSettingsStore"),
+		"432877" => Some("DevToolsDevSettingsStore"),
+		"91311" => Some("DevToolsDesignTogglesStore"),
+		"68985" => Some("DismissibleContentFrameworkStore"),
+		"174065" => Some("EmojiCaptionsStore"),
+		"438332" => Some("NewlyAddedEmojiStore"),
+		"396352" => Some("TopEmojiStore"),
+		"353926" => Some("ExperimentStore"),
+		"258609" => Some("GameConsoleStore"),
+		"106301" => Some("HangStatusStore"),
+		"810788" => Some("HotspotStore"),
+		"355298" => Some("MessageRequestStore"),
+		"333984" => Some("SpamMessageRequestStore"),
+		"726745" => Some("MultiAccountStore"),
+		"281058" => Some("NativePermissionStore"),
+		"140155" => Some("NotificationCenterItemsStore"),
+		"351780" => Some("PoggermodeSettingsStore"),
+		"522474" => Some("PopoutWindowStore"),
+		"1844" => Some("PromotionsStore"),
+		"513785" => Some("TenureRewardStore"),
+		"801249" => Some("ApplicationSubscriptionChannelNoticeStore"),
+		"823385" => Some("QuickSwitcherStore"),
+		"869765" => Some("ReferencedMessageStore"),
+		"178106" => Some("SoundboardEventStore"),
+		"474873" => Some("SoundpackStore"),
+		"489361" => Some("GuildHomeFeedbackStore"),
+		"768419" => Some("SpotifyStore"),
+		"754277" => Some("StageMusicStore"),
+		"822179" => Some("StickersPersistedStore"),
+		"621853" => Some("UserProfileStore"),
+		"238514" => Some("SelectivelySyncedUserSettingsStore"),
+		"740492" => Some("UnsyncedUserSettingsStore"),
+		"263937" => Some("UserSettingsOverridesStore"),
+		"696900" => Some("VoiceChannelEffectsPersistedStore"),
+		"361291" => Some("ApplicationStreamingSettingsStore"),
+		"680089" => Some("CategoryCollapseStore"),
+		"439170" => Some("ChannelMemberStore"),
+		"906467" => Some("DeveloperExperimentStore"),
+		"664915" => Some("ExpandedGuildFolderStore"),
+		"272053" => Some("ExternalStreamingStore"),
+		"580005" => Some("FrecencyStore"),
+		"77498" => Some("GameStore"),
+		"888369" => Some("GuildReadStateStore"),
+		"355863" => Some("LayoutStore"),
+		"863750" => Some("DevToolsDesignTogglesStore"),
+		"203818" => Some("ChannelListVoiceCategoryStore"),
+		"18036" => Some("FavoritesSuggestionStore"),
+		"798379" => Some("RecentlyActiveCollapseStore"),
+		"58468" => Some("CollapsedVoiceChannelStore"),
+		"223606" => Some("GuildAutomodMessageStore"),
+		"541692" => Some("PhoneStore"),
+		"774807" => Some("NotificationCenterStore"),
+		"558724" => Some("SurveyStore"),
+		"531572" => Some("GuildBoostingProgressBarPersistedStore"),
+		"613060" => Some("ViewHistoryStore"),
+		"507885" => Some("ActivitiesWhatsNewStore"),
+		"650461" => Some("ClanSetupStore"),
+		"10473" => Some("ClanDiscoveryStore"),
+		"979571" => Some("HighlightsTestStore"),
+		"408042" => Some("GuildProgressStore"),
+		"151864" => Some("LiveChannelNoticesStore"),
+		"109497" => Some("HabitualDNDStore"),
+		"882029" => Some("PoggermodeAchievementStore"),
+		"240504" => Some("PerksRelevanceStore"),
+		"820486" => Some("ConnectedDeviceStore"),
+		"165630" => Some("GuildAffinitiesStore"),
+		"541566" => Some("GuildBoostingGracePeriodNoticeStore"),
+		"974042" => Some("FriendsStore"),
+
+		"502087" => Some("OverridePremiumTypeStore"),
+
+		/* inlined _defineProperty, manual :( */
+		"541099" => Some("AppLauncherStore"),
+		"174212" => Some("ApplicationCommandAutocompleteStore"),
+		"998698" => Some("ApplicationCommandStore"),
+		"264043" => Some("ApplicationDirectoryApplicationsStore"),
+		"894653" => Some("ApplicationDirectoryCategoriesStore"),
+		"809547" => Some("ApplicationDirectorySearchStore"),
+		"303383" => Some("ApplicationDirectorySimilarApplicationsStore"),
+		"430449" => Some("ApplicationAssetsStore"),
+		"943881" => Some("AuthInviteStore"),
+		"139674" => Some("BlockedDomainStore"),
+		"292584" => Some("BroadcastingStore"),
+		"304761" => Some("BuildOverrideStore"),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+		// "" => Some(""),
+
+		/* 	// ordered by usage as of 12/5/23
 		"884691" => Some("React"),                 // 6400
 		"37983" => Some("jsx_runtime"),            // 5504
 		"49111" => Some("Constants"),              // 3290
@@ -657,7 +967,7 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"25033" => Some("PhoneStore"),
 		"797175" => Some("AuthSessionsStore"),
 		"610109" => Some("RTCSpeedTestStore"),
-		"52408" => Some("WebAuthnStore"),
+		"52408" => Some("WebAuthnStore"), */
 
 		/* 461061.0 => Some("Constants"),
 		785893.0 => Some("jsx_runtime"),

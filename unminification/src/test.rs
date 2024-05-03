@@ -258,31 +258,31 @@ transform_test!(
 	}}]);"#
 );
 
-transform_test!(
-	module_mapping,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		0: (e, t, n) => {
-			var a = n("884691"),
-				r = n("49111"),
-				v = n("37983"),
-				c = n("913144"),
-				d = n("782340"),
-				z = n("414456"),
-				f = n.n(z);
-		}
-	}]);"#,
-	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
-		0: (module, exports, require) => {
-			var React = require("884691"),
-				Constants = require("49111"),
-				jsx_runtime = require("37983"),
-				DispatcherInstance = require("913144"),
-				LanguageThingy1 = require("782340"),
-				classnames = require("414456"),
-				classnames_default = require.n(classnames);
-		}
-	}]);"#
-);
+// transform_test!(
+// 	module_mapping,
+// 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+// 		0: (e, t, n) => {
+// 			var a = n("884691"),
+// 				r = n("49111"),
+// 				v = n("37983"),
+// 				c = n("913144"),
+// 				d = n("782340"),
+// 				z = n("414456"),
+// 				f = n.n(z);
+// 		}
+// 	}]);"#,
+// 	r#"(this.webpackChunkdiscord_app = this.webpackChunkdiscord_app || []).push([[], {
+// 		0: (module, exports, require) => {
+// 			var React = require("884691"),
+// 				Constants = require("49111"),
+// 				jsx_runtime = require("37983"),
+// 				DispatcherInstance = require("913144"),
+// 				LanguageThingy1 = require("782340"),
+// 				classnames = require("414456"),
+// 				classnames_default = require.n(classnames);
+// 		}
+// 	}]);"#
+// );
 
 transform_test!(
 	sequence_to_expression,

@@ -1,9 +1,9 @@
-use crate::{opt_paren, opt_parens, /* transform_test, */ TransformVisitor};
+use crate::{opt_paren, opt_parens, TransformVisitor};
 use swc_core::{
 	common::DUMMY_SP,
 	ecma::{
 		ast::*,
-		visit::{noop_visit_type, Visit, VisitMut, VisitWith},
+		visit::VisitMut,
 	},
 };
 
@@ -72,7 +72,7 @@ macro_rules! stmt_match {
 	};
 }
 
-struct VariableUseFinder {
+/* struct VariableUseFinder {
 	look: Id,
 	found: bool,
 }
@@ -87,7 +87,7 @@ impl Visit for VariableUseFinder {
 			ident.visit_children_with(self);
 		}
 	}
-}
+} */
 
 macro_rules! block_stmt {
 	($stmt:ident) => {

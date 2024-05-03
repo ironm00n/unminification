@@ -165,7 +165,7 @@ impl TransformVisitor {
 					Expr::Arrow(arrow @ ArrowExpr { params: _, .. }) => {
 						for param in &arrow.params {
 							if let Pat::Ident(BindingIdent { id, .. }) = param {
-								visitor.ids.lock().unwrap().push(id.to_id());
+								visitor.ids.try_lock().unwrap().push(id.to_id());
 							}
 						}
 
@@ -182,7 +182,7 @@ impl TransformVisitor {
 								..
 							} = param
 							{
-								visitor.ids.lock().unwrap().push(id.to_id());
+								visitor.ids.try_lock().unwrap().push(id.to_id());
 							}
 						}
 
@@ -192,14 +192,14 @@ impl TransformVisitor {
 					_ => return,
 				};
 
-				if visitor.ids.lock().unwrap().len() > 0 {
-					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[0].to_owned(), ARG_0.into());
+				if visitor.ids.try_lock().unwrap().len() > 0 {
+					visitor.rename.try_lock().unwrap().insert(visitor.ids.try_lock().unwrap()[0].to_owned(), ARG_0.into());
 				}
-				if visitor.ids.lock().unwrap().len() > 1 {
-					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[1].to_owned(), ARG_1.into());
+				if visitor.ids.try_lock().unwrap().len() > 1 {
+					visitor.rename.try_lock().unwrap().insert(visitor.ids.try_lock().unwrap()[1].to_owned(), ARG_1.into());
 				}
-				if visitor.ids.lock().unwrap().len() > 2 {
-					visitor.rename.lock().unwrap().insert(visitor.ids.lock().unwrap()[2].to_owned(), ARG_2.into());
+				if visitor.ids.try_lock().unwrap().len() > 2 {
+					visitor.rename.try_lock().unwrap().insert(visitor.ids.try_lock().unwrap()[2].to_owned(), ARG_2.into());
 				}
 
 				fn_expr.visit_mut_with(&mut make_renamer(visitor))

@@ -54,6 +54,14 @@ export function cmd(options, command, args, ignore = false) {
     childProcess.on("error", (err) => {
       reject(err);
     });
+
+    childProcess.on("disconnect", () => {
+      reject("disconnected");
+    });
+
+    childProcess.on("message", (msg) => {
+      reject("message: " + msg);
+    });
   });
 }
 
@@ -74,7 +82,7 @@ export function output_measure(message, begin, end, newline = true) {
 /**
  * @param {string} dir
  */
-//https://stackoverflow.com/a/66083078
+// https://stackoverflow.com/a/66083078
 export function* walkSync(dir) {
   const files = fs.readdirSync(dir, { withFileTypes: true });
   for (const file of files) {
@@ -105,7 +113,7 @@ export async function getNestedFilesSorted(dir) {
  * @param {string} dir
  * @returns {Promise<string[]>}
  */
-//https://stackoverflow.com/a/63111390
+// https://stackoverflow.com/a/63111390
 export async function getNestedFiles(dir) {
   const files = [];
 

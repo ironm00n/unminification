@@ -23,7 +23,6 @@ impl TransformWebpackVisitor {
 		} else {
 			return false;
 		}
-		// return
 	}
 }
 
@@ -32,7 +31,7 @@ impl Renamer for TransformWebpackVisitor {
 	const RESET_N: bool = true;
 
 	fn new_name_for(&self, orig: &Id, n: &mut usize) -> JsWord {
-		let rename = self.rename.lock().unwrap();
+		let rename = self.rename.try_lock().unwrap();
 		let res = match rename.get(orig) {
 			Some(name) => match *n {
 				0 => name.clone(),
