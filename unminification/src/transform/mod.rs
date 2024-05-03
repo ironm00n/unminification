@@ -28,9 +28,10 @@ impl VisitMut for TransformVisitor {
 		self.restore_safe_integer(expr);
 
 		self.make_arrow_fn_block(expr);
+		self.template_string(expr);
 
 		expr.visit_mut_children_with(self);
-
+		
 		self.restore_optional_chaining(expr);
 		self.restore_bin_constants(expr);
 		self.restore_typeof_undefined(expr);
