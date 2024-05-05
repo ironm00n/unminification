@@ -202,7 +202,12 @@ pub fn map_module_name(mod_num: &str) -> Option<&str> {
 		"154921" => None,                            // 38
 		"308083" => None,                            // 38
 
+		// core-js I think
+		"664060" => Some("_assertThisInitialized"),
+		"755515" => Some("_classCallCheck"),
+
 		"231819" => Some("stripe"),
+		"491668" => Some("braintree"),
 
 		"774200" => Some("RecipientRemoveMessageComponent"),
 		"136036" => Some("CallMessageComponent"),

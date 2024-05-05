@@ -8,6 +8,7 @@ use swc_core::{
 };
 
 pub(crate) mod compatibility;
+pub(crate) mod deassignment;
 pub(crate) mod decompress;
 pub(crate) mod desequence;
 pub(crate) mod logic;
@@ -31,7 +32,7 @@ impl VisitMut for TransformVisitor {
 		self.template_string(expr);
 
 		expr.visit_mut_children_with(self);
-		
+
 		self.restore_optional_chaining(expr);
 		self.restore_bin_constants(expr);
 		self.restore_typeof_undefined(expr);
@@ -75,6 +76,7 @@ impl VisitMut for TransformVisitor {
 		stmts.visit_mut_children_with(self);
 
 		self.desequence_stmts(stmts);
+		self.deassignment_stmts(stmts);
 	}
 
 	fn visit_mut_stmt(&mut self, stmt: &mut Stmt) {

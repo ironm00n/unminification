@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, module_test, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, new_or_call, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_classCallCheck";
@@ -7,6 +7,10 @@ const PARAM_1: &str = "Constructor";
 
 // function _classCallCheck(instance, Constructor) {
 // 	if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+// }
+
+// function _classCallCheck(instance, Constructor) {
+// 	if (!(instance instanceof Constructor)) throw TypeError("Cannot call a class as a function");
 // }
 
 impl TransformWebpackVisitor {
@@ -39,11 +43,7 @@ impl TransformWebpackVisitor {
 							..
 						}),
 						cons: box Stmt::Throw(ThrowStmt {
-							arg: box Expr::New(NewExpr {
-								callee: box Expr::Ident(type_error),
-								args: Some(args),
-								..
-							}),
+							arg: box new_or_call!(type_error, args),
 							..
 						}),
 						..
@@ -73,11 +73,21 @@ impl TransformWebpackVisitor {
 }
 
 module_test!(
-	_class_call_check,
+	_class_call_check_new,
 	r#"function n(e, t) {
 		if (!(e instanceof t)) throw new TypeError("Cannot call a class as a function");
 	}"#,
 	r#"function _classCallCheck(instance, Constructor) {
 		if (!(instance instanceof Constructor)) throw new TypeError("Cannot call a class as a function");
+	}"#
+);
+
+module_test!(
+	_class_call_check_call,
+	r#"function n(e, t) {
+		if (!(e instanceof t)) throw TypeError("Cannot call a class as a function");
+	}"#,
+	r#"function _classCallCheck(instance, Constructor) {
+		if (!(instance instanceof Constructor)) throw TypeError("Cannot call a class as a function");
 	}"#
 );

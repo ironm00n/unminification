@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, module_test, utils::is_undefined, word_eq, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, new_or_call, utils::is_undefined, word_eq, TransformWebpackVisitor};
 use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_assertThisInitialized";
@@ -36,16 +36,7 @@ impl TransformWebpackVisitor {
 						}),
 						cons: box Stmt::Throw(ThrowStmt {
 							// sometimes doesn't use "new"
-							arg: box Expr::New(NewExpr {
-								callee: box Expr::Ident(ref_error),
-								args: Option::Some(args),
-								..
-							})
-							| box Expr::Call(CallExpr {
-								callee: Callee::Expr(box Expr::Ident(ref_error)),
-								args,
-								..
-							}),
+							arg: box new_or_call!(ref_error, args),
 							..
 						}),
 						..

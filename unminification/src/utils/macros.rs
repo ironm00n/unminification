@@ -41,6 +41,22 @@ macro_rules! or_call {
 }
 
 #[macro_export]
+macro_rules! new_or_call {
+	($ident:pat_param, $args:pat_param) => {
+		Expr::New(NewExpr {
+			callee: box Expr::Ident($ident),
+			args: Option::Some($args),
+			..
+		})
+		| Expr::Call(CallExpr {
+			callee: Callee::Expr(box Expr::Ident($ident)),
+			args: $args,
+			..
+		})
+	};
+}
+
+#[macro_export]
 /// checks if an ident is equal to another or to a string
 macro_rules! ident_eq {
 	($a:ident, $b:ident) => {

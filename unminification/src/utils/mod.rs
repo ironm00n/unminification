@@ -32,9 +32,7 @@ macro_rules! add_to_rename_self {
 }
 
 // _asyncToGenerator
-
 // _objectSpreadProps
-// _createClass
 
 impl TransformWebpackVisitor {
 	pub fn handle_fn_decl(&mut self, e: &mut FnDecl) {
@@ -48,6 +46,7 @@ impl TransformWebpackVisitor {
 			Self::_object_spread,
 			Self::_async_generator_step,
 			Self::_assert_this_initialized,
+			Self::_create_class,
 		]
 		.into_iter()
 		.any(|func| func(self, e));
@@ -121,5 +120,5 @@ pub fn is_effective_literal(expr: &Box<Expr>) -> bool {
 
 #[inline]
 pub fn is_effective_literal_ident(ident: &Ident) -> bool {
-	return ident_eq!(ident, "undefined") || ident_eq!(ident, "Infinity") || ident_eq!(ident, "NaN")
+	return ident_eq!(ident, "undefined") || ident_eq!(ident, "Infinity") || ident_eq!(ident, "NaN");
 }

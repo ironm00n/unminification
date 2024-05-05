@@ -2,6 +2,7 @@ pub(crate) mod _array_like_to_array;
 pub(crate) mod _assert_this_initialized;
 pub(crate) mod _async_generator_step;
 pub(crate) mod _class_call_check;
+pub(crate) mod _create_class;
 pub(crate) mod _define_properties;
 pub(crate) mod _define_property;
 pub(crate) mod _get_prototype_of;

@@ -1,4 +1,4 @@
-use crate::{add_to_rename_self, ident_eq, module_test, TransformWebpackVisitor};
+use crate::{add_to_rename_self, ident_eq, module_test, opt_parens, utils::is_obj_set_proto, TransformWebpackVisitor};
 use swc_core::ecma::ast::*;
 
 const FN_NAME: &str = "_setPrototypeOf";
@@ -34,11 +34,7 @@ impl TransformWebpackVisitor {
 							left: AssignTarget::Simple(SimpleAssignTarget::Ident(assign_ident)),
 							right: box Expr::Bin(BinExpr {
 								op: op!("||"),
-								left: box Expr::Member(MemberExpr {
-									obj: box Expr::Ident(assign_right_left_obj),
-									prop: MemberProp::Ident(assign_right_left_obj_prop),
-									..
-								}),
+								left: assign_right_left,
 								right: box Expr::Fn(FnExpr {
 									function: box Function {
 										params: inner_params,
@@ -63,7 +59,7 @@ impl TransformWebpackVisitor {
 						)),
 						..
 					})]
-						if ident_eq!(assign_right_left_obj, "Object") && ident_eq!(assign_right_left_obj_prop, "setPrototypeOf") && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) =>
+						if is_obj_set_proto(&assign_right_left) && ident_eq!(assign_ident, fn_name) && ident_eq!(callee_ident, fn_name) =>
 					{
 						match &mut call_args[..] {
 							[ExprOrSpread {
@@ -75,16 +71,18 @@ impl TransformWebpackVisitor {
 							}] if ident_eq!(ret_obj_param, obj_param) && ident_eq!(ret_proto_param, proto_param) => match &mut inner_params[..] {
 								[Param { pat: Pat::Ident(inner_obj), .. }, Param { pat: Pat::Ident(inner_proto), .. }] => match &mut inner_body[..] {
 									[Stmt::Expr(ExprStmt {
-										expr: box Expr::Assign(AssignExpr {
-											op: op!("="),
-											left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
-												obj: box Expr::Ident(obj),
-												prop: MemberProp::Ident(obj_prop_proto),
+										expr: opt_parens!(
+											box Expr::Assign(AssignExpr {
+												op: op!("="),
+												left: AssignTarget::Simple(SimpleAssignTarget::Member(MemberExpr {
+													obj: box Expr::Ident(obj),
+													prop: MemberProp::Ident(obj_prop_proto),
+													..
+												})),
+												right: box Expr::Ident(proto_assign),
 												..
-											})),
-											right: box Expr::Ident(proto_assign),
-											..
-										}),
+											})
+										),
 										..
 									}), Stmt::Return(ReturnStmt {
 										arg: Option::Some(box Expr::Ident(inner_ret)),
@@ -123,6 +121,24 @@ module_test!(
 			return e;
 		};
 		return t(e, n);
+	}"#,
+	r#"function _setPrototypeOf(obj, proto) {
+		_setPrototypeOf = Object.setPrototypeOf || function(obj, proto) {
+			obj.__proto__ = proto;
+			return obj;
+		};
+		return _setPrototypeOf(obj, proto);
+	}"#
+);
+
+module_test!(
+	_set_prototype_of_orig,
+	r#"function u(e, t) {
+		return (u =
+			Object.setPrototypeOf ||
+			function (e, t) {
+				return (e.__proto__ = t), e;
+			})(e, t);
 	}"#,
 	r#"function _setPrototypeOf(obj, proto) {
 		_setPrototypeOf = Object.setPrototypeOf || function(obj, proto) {
