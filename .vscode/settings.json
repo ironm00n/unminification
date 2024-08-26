@@ -1,28 +1,21 @@
 {
-  "files.exclude": {
-    "**/.git": true,
-    "**/.svn": true,
-    "**/.hg": true,
-    "**/CVS": true,
-    "**/.DS_Store": true,
-    "**/Thumbs.db": true,
-    "node_modules": false,
-    "old_babel": true
-    // "src": true
+  "[rust]": {
+    "editor.tabSize": 2,
+    "editor.codeActionsOnSave": {
+      "source.fixAll": "never",
+      "source.organizeImports": "never"
+    },
+    "editor.fontLigatures": true
   },
-  // "editor.codeActionsOnSave": {
-  //   "source.fixAll": false,
-  //   "source.fixAll.eslint": false,
-  //   "source.organizeImports": false,
-  // },
-  "editor.formatOnSave": false,
-  "editor.codeActionsOnSave": {},
-  "github.copilot.enable": {
-    "*": false,
-  },
-  "[javascript]": {
-    "editor.bracketPairColorization.enabled": false,
-    "editor.semanticHighlighting.enabled": false,
-    "editor.maxTokenizationLineLength": 10000
-  },
+  "git.autoRepositoryDetection": "subFolders",
+  "git.openRepositoryInParentFolders": "never",
+  "explorer.fileNesting.expand": true,
+  "explorer.fileNesting.patterns": {
+    "Cargo.toml": "Cargo.lock",
+    ".gitignore": ".gitattributes, .gitmodules, .gitmessage, .mailmap, .git-blame*",
+		"README*": "LICENSE*, CONTRIBUTING*, CHANGELOG*, CONTRIBUTORS*, SECURITY*",
+		"mod.rs": "*.rs",
+		"main.rs": "*.rs",
+		"lib.rs": "*.rs",
+  }
 }

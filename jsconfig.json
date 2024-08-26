@@ -1,9 +1,0 @@
-{
-  "compilerOptions": {
-    "target": "ESNext",
-    "module": "ESNext",
-    "moduleResolution": "Node",
-    "resolveJsonModule": true
-  },
-  "exclude": ["dist", "src", "node_modules", "unminification"]
-}

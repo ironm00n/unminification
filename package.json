@@ -1,24 +1,13 @@
 {
-  "license": "NONE",
-  "dependencies": {
-    "@babel/types": "^7.24.0",
-    "@biomejs/biome": "^1.7.1",
-    "@swc/cli": "^0.3.12",
-    "@swc/core": "^1.4.17",
-    "node-html-parser": "^6.1.13",
-    "p-queue": "^8.0.1",
-    "rimraf": "^5.0.5"
-  },
-  "devDependencies": {
-    "@types/node": "^20.12.7",
-    "debundle": "^0.5.4",
-    "prettier": "^3.2.5"
-  },
-  "scripts": {
-    "fetch": "node scripts/update.mjs",
-    "fetch:other": "node scripts/update.other.mjs",
-    "existing": "node scripts/transpile_existing.mjs"
-  },
-  "packageManager": "yarn@4.1.1",
-  "private": true
+    "name": "unminification",
+    "version": "0.1.0",
+    "description": "",
+    "author": "",
+    "license": "ISC",
+    "keywords": ["swc-plugin"],
+    "main": "target/wasm32-wasi/release/unminification.wasm",
+    "scripts": {
+        "prepublishOnly": "cargo build-wasi --release"
+    },
+    "files": []
 }
