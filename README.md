@@ -1,7 +1,8 @@
 # Unminification
 
 This is an [SWC](https://swc.rs/) plugin which aims to reverse many of the
-effects of code minification.
+effects of code minification. Aims to ease reverse engineering unobfuscated,
+minified, bundled, JavaScript codebases.
 
 ## Setup
 
@@ -56,8 +57,6 @@ effects of code minification.
 + foo();
 + switch(bar) {}
 
-# add normal for
-
 - for (foo in (baz(), bar)) {}
 + baz();
 + for (foo in bar) {}
@@ -65,4 +64,81 @@ effects of code minification.
 - for (foo of (baz(), bar)) {}
 + baz();
 + for (foo of bar) {}
+```
+
+### [Deassignment](src/transform/deassignment.rs)
+
+Separates assignments from return statements and function calls:
+
+```diff
+- return (foo = bar);
++ foo = bar;
++ return foo;
+
+- return (foo = bar)();
++ foo = bar;
++ return foo();
+```
+
+### [Decompress](src/transform/decompress.rs)
+
+Restores common constants and loop patterns:
+
+```diff
+- 9007199254740991
++ Number.MAX_SAFE_INTEGER
+
+- -9007199254740991
++ Number.MIN_SAFE_INTEGER
+
+- for (;;) { ... }
++ while (true) { ... }
+
+- for (; cond;) { ... }
++ while (cond) { ... }
+```
+
+### [Logic](src/transform/logic.rs)
+
+Converts logical expressions back to control flow:
+
+```diff
+- foo && bar();
++ if (foo) bar();
+
+- foo || bar();
++ if (!foo) bar();
+
+- foo ? bar() : baz();
++ if (foo) bar();
++ else baz();
+
+- typeof foo > "u"
++ typeof foo === "undefined"
+
+- 0 === foo
++ foo === 0
+```
+
+### [Compatibility](src/transform/compatibility.rs)
+
+Restores modern JavaScript syntax:
+
+```diff
+- foo == null ? undefined : foo.bar
++ foo?.bar
+
+- foo == null ? undefined : foo.bar()
++ foo?.bar()
+
+- "".concat(a, " world")
++ `${a} world`
+
+- ({ func: function() {} })
++ ({ func() {} })
+
+- function f(x) {
+-   var y = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 10;
+- }
++ function f(x, y = 10) {}
 ```
